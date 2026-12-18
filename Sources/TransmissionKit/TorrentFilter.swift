@@ -14,13 +14,13 @@ public enum TorrentFilter: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .all: return "Összes"
-        case .downloading: return "Letöltés alatt"
-        case .completed: return "Kész"
-        case .active: return "Aktív"
-        case .inactive: return "Inaktív"
-        case .stopped: return "Leállítva"
-        case .error: return "Hibás"
+        case .all: return "All"
+        case .downloading: return "Downloading"
+        case .completed: return "Done"
+        case .active: return "Active"
+        case .inactive: return "Inactive"
+        case .stopped: return "Stopped"
+        case .error: return "Error (filter)"
         }
     }
 

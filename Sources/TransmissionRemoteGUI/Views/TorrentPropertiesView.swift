@@ -59,12 +59,12 @@ struct TorrentPropertiesView: View {
     private var subtitle: String {
         torrents.count == 1
             ? torrents[0].displayName
-            : "\(torrents.count) " + loc("kijelölt torrent")
+            : "\(torrents.count) " + loc("selected torrents")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc("Torrent tulajdonságai")).font(.title2.bold())
+            Text(loc("Torrent Properties")).font(.title2.bold())
             Text(subtitle)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -83,15 +83,15 @@ struct TorrentPropertiesView: View {
 
             HStack {
                 if case .loaded = phase {
-                    Text(loc("Csak a módosított mezők változnak."))
+                    Text(loc("Only the fields you change are applied."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }
+                Button(loc("Cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("properties.cancel")
-                Button(loc("Alkalmaz")) {
+                Button(loc("Apply")) {
                     guard let edits, !edits.isEmpty else { return }
                     onSubmit(edits, .ids(current.map { RPCIdentifier.id($0.id) }))
                     dismiss()
@@ -111,24 +111,24 @@ struct TorrentPropertiesView: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                limitRow(loc("Letöltési korlát (KB/s)"), id: "download", limited: $downLimited,
+                limitRow(loc("Download limit (KB/s)"), id: "download", limited: $downLimited,
                          text: $downText, flag: \.downloadLimited, value: \.downloadLimit)
-                limitRow(loc("Feltöltési korlát (KB/s)"), id: "upload", limited: $upLimited,
+                limitRow(loc("Upload limit (KB/s)"), id: "upload", limited: $upLimited,
                          text: $upText, flag: \.uploadLimited, value: \.uploadLimit)
                 GridRow {
-                    Text(loc("Globális korlátok")).foregroundStyle(.secondary)
-                    mixedToggle(loc("A globális sebességkorlátok is érvényesek"),
+                    Text(loc("Global limits")).foregroundStyle(.secondary)
+                    mixedToggle(loc("Global speed limits also apply"),
                                 edit: $honorsSession, value: \.honorsSessionLimits)
                         .accessibilityIdentifier("properties.honorsSessionLimits")
                     revertButton("honorsSessionLimits", visible: honorsSession != nil) { honorsSession = nil }
                 }
                 GridRow {
-                    Text(loc("Sávszélesség-prioritás")).foregroundStyle(.secondary)
+                    Text(loc("Bandwidth priority")).foregroundStyle(.secondary)
                     Picker("", selection: $priority) {
-                        if initialPriority == nil { Text(loc("Vegyes")).tag(Int?.none) }
-                        Text(loc("Alacsony")).tag(Int?.some(BandwidthPriority.low.rawValue))
-                        Text(loc("Normál")).tag(Int?.some(BandwidthPriority.normal.rawValue))
-                        Text(loc("Magas")).tag(Int?.some(BandwidthPriority.high.rawValue))
+                        if initialPriority == nil { Text(loc("Mixed")).tag(Int?.none) }
+                        Text(loc("Low")).tag(Int?.some(BandwidthPriority.low.rawValue))
+                        Text(loc("Normal")).tag(Int?.some(BandwidthPriority.normal.rawValue))
+                        Text(loc("High")).tag(Int?.some(BandwidthPriority.high.rawValue))
                     }
                     .labelsHidden()
                     .frame(width: 160)
@@ -136,7 +136,7 @@ struct TorrentPropertiesView: View {
                     revertButton("bandwidthPriority", visible: priority != initialPriority) { priority = initialPriority }
                 }
                 GridRow {
-                    Text(loc("Peer-limit")).foregroundStyle(.secondary)
+                    Text(loc("Peer limit")).foregroundStyle(.secondary)
                     numberField(text: $peerText, mixed: MixedValue(current, \.peerLimit),
                                 valid: TorrentPropertyEdits.parsePeerLimit(peerText.text) != nil)
                         .accessibilityIdentifier("properties.peerLimit")
@@ -156,7 +156,7 @@ struct TorrentPropertiesView: View {
         GridRow {
             Text(title).foregroundStyle(.secondary)
             HStack {
-                mixedToggle(loc("Korlátozva"), edit: limited, value: flag)
+                mixedToggle(loc("Limited"), edit: limited, value: flag)
                     .accessibilityIdentifier("properties.\(id)Limited")
                 numberField(text: text, mixed: MixedValue(current, { $0[keyPath: value] }),
                             valid: TorrentPropertyEdits.parseSpeedLimit(text.wrappedValue.text) != nil)
@@ -182,7 +182,7 @@ struct TorrentPropertiesView: View {
 
     private func numberField(text: Binding<TextEdit>, mixed: MixedValue<Int>, valid: Bool) -> some View {
         let edited = text.wrappedValue.isEdited
-        return TextField("", text: text.text, prompt: Text(mixed.isMixed ? loc("Vegyes") : "—"))
+        return TextField("", text: text.text, prompt: Text(mixed.isMixed ? loc("Mixed") : "—"))
             .textFieldStyle(.roundedBorder)
             .frame(width: 100)
             .foregroundStyle(edited && !valid ? Color.red : Color.primary)
@@ -193,7 +193,7 @@ struct TorrentPropertiesView: View {
             Image(systemName: "arrow.uturn.backward")
         }
         .buttonStyle(.borderless)
-        .help(loc("Eredeti érték visszaállítása"))
+        .help(loc("Revert to the original value"))
         .opacity(visible ? 1 : 0)
         .disabled(!visible)
         .accessibilityIdentifier("properties.revert.\(id)")
@@ -206,28 +206,28 @@ struct TorrentPropertiesView: View {
     @ViewBuilder
     private var labelsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Címkék")).font(.callout.bold())
+            Text(loc("Labels")).font(.callout.bold())
             if !labelsSupported {
-                Text(loc("A címkékhez Transmission 3.00 vagy újabb kell."))
+                Text(loc("Labels require Transmission 3.00 or later."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
                 let common = TorrentLabels.common(labelLists)
                 let partial = TorrentLabels.partial(labelLists)
-                Text(loc("Mindegyiken:") + " " + (common.isEmpty ? "—" : common.joined(separator: ", ")))
+                Text(loc("On all:") + " " + (common.isEmpty ? "—" : common.joined(separator: ", ")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                 if !partial.isEmpty {
-                    Text(loc("Csak némelyiken:") + " " + partial.joined(separator: ", "))
+                    Text(loc("On some:") + " " + partial.joined(separator: ", "))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
 
                 Picker("", selection: $labelMode) {
-                    Text(loc("Hozzáadás / eltávolítás")).tag(LabelMode.modify)
-                    Text(loc("Összes cseréje")).tag(LabelMode.replace)
+                    Text(loc("Add / Remove")).tag(LabelMode.modify)
+                    Text(loc("Replace All")).tag(LabelMode.replace)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -238,27 +238,27 @@ struct TorrentPropertiesView: View {
                 case .modify:
                     Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
                         GridRow {
-                            Text(loc("Hozzáadandó")).foregroundStyle(.secondary)
-                            TextField("", text: $addLabelsText, prompt: Text(loc("címke1, címke2")))
+                            Text(loc("Add (labels)")).foregroundStyle(.secondary)
+                            TextField("", text: $addLabelsText, prompt: Text(loc("label1, label2")))
                                 .textFieldStyle(.roundedBorder)
                                 .accessibilityIdentifier("properties.labelsAdd")
                         }
                         GridRow {
-                            Text(loc("Eltávolítandó")).foregroundStyle(.secondary)
-                            TextField("", text: $removeLabelsText, prompt: Text(loc("címke1, címke2")))
+                            Text(loc("Remove (labels)")).foregroundStyle(.secondary)
+                            TextField("", text: $removeLabelsText, prompt: Text(loc("label1, label2")))
                                 .textFieldStyle(.roundedBorder)
                                 .accessibilityIdentifier("properties.labelsRemove")
                         }
                     }
-                    Text(loc("A többi meglévő címke megmarad."))
+                    Text(loc("All other existing labels are kept."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 case .replace:
                     TextField("", text: $replaceText.text,
-                              prompt: Text(MixedValue(labelLists, { $0 }).isMixed ? loc("Vegyes") : loc("címke1, címke2")))
+                              prompt: Text(MixedValue(labelLists, { $0 }).isMixed ? loc("Mixed") : loc("label1, label2")))
                         .textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("properties.labelsReplace")
-                    Text(loc("Minden kijelölt torrent összes címkéjét erre a listára cseréli."))
+                    Text(loc("Replaces every label on all selected torrents with this list."))
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
@@ -312,7 +312,7 @@ struct TorrentPropertiesView: View {
         do {
             let loaded = try await load()
             guard !loaded.isEmpty else {
-                phase = .failed(loc("A kijelölt torrentek már nem érhetők el."))
+                phase = .failed(loc("The selected torrents are no longer available."))
                 return
             }
             current = loaded

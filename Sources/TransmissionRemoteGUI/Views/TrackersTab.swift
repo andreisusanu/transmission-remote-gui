@@ -19,31 +19,31 @@ struct TrackersTab: View {
     var body: some View {
         VStack(spacing: 0) {
             if trackers.isEmpty {
-                Text(loc("Nincs tracker információ")).foregroundStyle(.secondary)
+                Text(loc("No tracker information")).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Table(trackers.sorted(using: sortOrder), selection: $selection, sortOrder: $sortOrder) {
                     TableColumn(loc("Tracker"), value: \.displayHost) {
                         Text($0.displayHost).lineLimit(1).help($0.announce ?? $0.displayHost)
                     }
-                    TableColumn(loc("Állapot"), value: \.resultSortKey) {
+                    TableColumn(loc("Status"), value: \.resultSortKey) {
                         Text(Localization.shared.trackerResult($0.lastAnnounceResult)).lineLimit(1)
                     }
-                    TableColumn(loc("Seedek"), value: \.seederSortKey) { Text(count($0.seederCount)) }.width(60)
-                    TableColumn(loc("Leecherek"), value: \.leecherSortKey) { Text(count($0.leecherCount)) }.width(70)
+                    TableColumn(loc("Seeds"), value: \.seederSortKey) { Text(count($0.seederCount)) }.width(60)
+                    TableColumn(loc("Leechers"), value: \.leecherSortKey) { Text(count($0.leecherCount)) }.width(70)
                 }
                 .accessibilityIdentifier("trackers.table")
             }
             Divider()
             HStack(spacing: 0) {
                 Button { showsAdd = true } label: { Image(systemName: "plus") }
-                    .help(loc("Tracker hozzáadása"))
-                    .accessibilityLabel(loc("Tracker hozzáadása"))
+                    .help(loc("Add Tracker"))
+                    .accessibilityLabel(loc("Add Tracker"))
                     .accessibilityIdentifier("trackers.add")
                 Button { pendingRemoval = selectedURL } label: { Image(systemName: "minus") }
                     .disabled(selectedURL == nil)
-                    .help(loc("Tracker eltávolítása"))
-                    .accessibilityLabel(loc("Tracker eltávolítása"))
+                    .help(loc("Remove Tracker"))
+                    .accessibilityLabel(loc("Remove Tracker"))
                     .accessibilityIdentifier("trackers.remove")
                 Spacer()
             }
@@ -59,12 +59,12 @@ struct TrackersTab: View {
                 try await model.editTracker(.add(url), torrentID: torrent.id, serverID: serverID)
             }
         }
-        .alert(loc("Tracker eltávolítása?"), isPresented: Binding(
+        .alert(loc("Remove Tracker?"), isPresented: Binding(
             get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }
         ), presenting: pendingRemoval) { url in
-            Button(loc("Mégse"), role: .cancel) {}
+            Button(loc("Cancel"), role: .cancel) {}
                 .accessibilityIdentifier("trackers.cancelRemove")
-            Button(loc("Eltávolítás"), role: .destructive) {
+            Button(loc("Remove"), role: .destructive) {
                 Task {
                     do { try await model.editTracker(.remove(url), torrentID: torrent.id, serverID: serverID) }
                     catch { model.actionError = locError(error) }
@@ -72,7 +72,7 @@ struct TrackersTab: View {
             }
             .accessibilityIdentifier("trackers.confirmRemove")
         } message: { _ in
-            Text(loc("Eltávolítod a kijelölt trackert ebből a torrentből?"))
+            Text(loc("Remove the selected tracker from this torrent?"))
         }
     }
 
@@ -92,12 +92,12 @@ private struct AddTrackerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc("Tracker hozzáadása")).font(.headline)
+            Text(loc("Add Tracker")).font(.headline)
             TextField(loc("Tracker URL"), text: $url)
                 .focused($focused)
                 .accessibilityIdentifier("trackers.url")
                 .onSubmit { submit() }
-            Text(loc("Adj meg érvényes http, https vagy udp tracker URL-t."))
+            Text(loc("Enter a valid http, https or udp tracker URL."))
                 .font(.caption).foregroundStyle(.secondary)
             if let error {
                 Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -105,9 +105,9 @@ private struct AddTrackerSheet: View {
             }
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(loc("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("trackers.cancel")
-                Button(loc("Hozzáad")) { submit() }
+                Button(loc("Add (button)")) { submit() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(TrackerEdit.validatedURL(url) == nil)
                     .accessibilityIdentifier("trackers.submit")

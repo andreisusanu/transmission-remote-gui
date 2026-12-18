@@ -3,7 +3,7 @@ import Observation
 
 /// Raw values are persisted; keep the existing system/hungarian/english values stable.
 public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
-    case system, hungarian, english, simplifiedChinese, french
+    case system, english, hungarian, simplifiedChinese, french
     public var id: String { rawValue }
 
     public var title: String { pack?.title ?? "System" }
@@ -13,9 +13,8 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     public var pack: LanguagePack? {
         switch self {
         case .system: return nil
-        case .hungarian:
-            return LanguagePack(title: "Magyar", localeIdentifier: "hu_HU", languageCodes: ["hu"])
         case .english: return englishPack
+        case .hungarian: return hungarianPack
         case .simplifiedChinese: return simplifiedChinesePack
         case .french: return frenchPack
         }
@@ -58,23 +57,18 @@ public final class Localization {
 
     public var locale: Locale { effective.locale }
 
-    /// Hungarian is the source language. Other packs fall back to English, then the key.
+    /// English is the source language: a key without a translation is shown as English text.
     public func text(_ key: String) -> String {
-        let language = effective
-        if language == .hungarian { return key }
-        return (language.pack ?? englishPack).text(key, fallback: englishPack)
+        (effective.pack ?? englishPack).text(key, fallback: englishPack)
     }
 
     public func status(_ source: String) -> String {
-        let language = effective
-        if language == .hungarian { return source }
-        func translated(_ key: String) -> String {
-            language.pack?.statuses[key] ?? englishPack.statuses[key] ?? key
-        }
+        let statuses = effective.pack?.statuses ?? [:]
+        func translated(_ key: String) -> String { statuses[key] ?? key }
         // Preserve the progress exactly as supplied by Torrent.statusText.
-        let verifyPrefix = "Ellenőrzés "
+        let verifyPrefix = "Verifying "
         if source.hasPrefix(verifyPrefix) {
-            return translated("Ellenőrzés") + " " + source.dropFirst(verifyPrefix.count)
+            return translated("Verifying") + " " + source.dropFirst(verifyPrefix.count)
         }
         return translated(source)
     }

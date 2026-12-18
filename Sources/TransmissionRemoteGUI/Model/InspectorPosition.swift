@@ -8,11 +8,11 @@ enum InspectorPosition: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Hungarian key for `loc`.
+    /// English source key for `loc`.
     var title: String {
         switch self {
-        case .right: return "Jobbra"
-        case .bottom: return "Alul"
+        case .right: return "Right"
+        case .bottom: return "Bottom"
         }
     }
 

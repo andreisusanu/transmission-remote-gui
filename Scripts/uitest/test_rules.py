@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rule engine UI test — automates docs/superpowers/notes/rule-engine-teszt-checklist.md.
+"""Rule engine UI test — automates the manual rule engine checklist.
 
 Usage: test_rules.py <path to built .app>
 """
@@ -324,7 +324,7 @@ try:
         p = wait_dry_run()
         t = texts(p)
         shot("E14-stop-english")
-        assert any("stop" in x.lower() for x in t) and not any("leállít" in x.lower() for x in t), t
+        assert any("stop" in x.lower() for x in t), t
         dry_run_close()
     check("14. English UI: the 'stopped' dry-run line is English", e14)
 

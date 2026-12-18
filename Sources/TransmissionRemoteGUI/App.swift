@@ -26,28 +26,28 @@ struct TransmissionRemoteGUIApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(after: .appInfo) {
-                Button(loc("Frissítések keresése…")) { Task { await UpdateChecker.shared.check(manual: true) } }
+                Button(loc("Check for Updates…")) { Task { await UpdateChecker.shared.check(manual: true) } }
             }
             SidebarCommands()
             CommandGroup(after: .sidebar) {
-                Button(loc("Részletek panel megjelenítése/elrejtése")) { model.inspectorToggleRequest += 1 }
+                Button(loc("Show/Hide Details")) { model.inspectorToggleRequest += 1 }
                     .keyboardShortcut("i", modifiers: .command)
-                Picker(loc("Részletek helye"), selection: $inspectorPosition) {
+                Picker(loc("Details Position"), selection: $inspectorPosition) {
                     ForEach(InspectorPosition.allCases) { position in
                         Text(loc(position.title)).tag(position)
                     }
                 }
             }
-            CommandMenu(loc("Szerver")) {
-                Button(loc("Csatlakozás")) { model.connectSelected() }
+            CommandMenu(loc("Server")) {
+                Button(loc("Connect")) { model.connectSelected() }
                     .keyboardShortcut("k", modifiers: .command)
                     .disabled(model.selectedServer == nil || model.isConnected)
-                Button(loc("Kapcsolat bontása")) { model.disconnectByUser() }
+                Button(loc("Disconnect")) { model.disconnectByUser() }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .disabled(model.connection == .disconnected)
                 if !model.servers.isEmpty {
                     Divider()
-                    Picker(loc("Szerver"), selection: Binding(
+                    Picker(loc("Server"), selection: Binding(
                         get: { model.selectedServerID },
                         set: { id in if let server = model.servers.first(where: { $0.id == id }) { model.connect(to: server) } }
                     )) {
@@ -60,11 +60,11 @@ struct TransmissionRemoteGUIApp: App {
             }
             MainWindowCommands(delegate: appDelegate)
             CommandGroup(after: .toolbar) {
-                Button(loc("Nagyítás")) { model.zoomIn() }
+                Button(loc("Zoom in")) { model.zoomIn() }
                     .keyboardShortcut("+", modifiers: .command)
-                Button(loc("Kicsinyítés")) { model.zoomOut() }
+                Button(loc("Zoom out")) { model.zoomOut() }
                     .keyboardShortcut("-", modifiers: .command)
-                Button(loc("Eredeti méret")) { model.zoomReset() }
+                Button(loc("Actual size")) { model.zoomReset() }
                     .keyboardShortcut("0", modifiers: .command)
                 Divider()
             }
@@ -99,7 +99,7 @@ private struct MainWindowCommands: Commands {
             DispatchQueue.main.async { delegate.openMainWindow = { open(id: TransmissionRemoteGUIApp.mainWindowID) } }
         }
         return CommandGroup(before: .windowList) {
-            Button(loc("Fő ablak")) { delegate.showMainWindow() }
+            Button(loc("Main Window")) { delegate.showMainWindow() }
                 .keyboardShortcut("1", modifiers: .command)
             Divider()
         }
@@ -138,28 +138,28 @@ private struct MenuBarContent: View {
         VStack(alignment: .leading, spacing: 10) {
             if model.isConnected, let stats = model.sessionStats {
                 HStack(spacing: 28) {
-                    speed(loc("Letöltés"), Format.rateOrZero(stats.downloadSpeed ?? 0), .green)
-                    speed(loc("Feltöltés"), Format.rateOrZero(stats.uploadSpeed ?? 0), .blue)
+                    speed(loc("Download"), Format.rateOrZero(stats.downloadSpeed ?? 0), .green)
+                    speed(loc("Upload"), Format.rateOrZero(stats.uploadSpeed ?? 0), .blue)
                 }
                 if model.speedHistory.count > 1 {
                     SpeedChartView(samples: model.speedHistory, showBaseline: false)
                         .frame(height: 56)
                 }
                 if let free = model.freeSpace, free > 0 {
-                    Text(loc("Szabad hely") + ": " + Format.size(free))
+                    Text(loc("Free space") + ": " + Format.size(free))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else {
-                Text(loc("Nincs kapcsolat")).foregroundStyle(.secondary)
+                Text(loc("Not connected")).foregroundStyle(.secondary)
             }
 
             Divider()
-            Button { showWindow() } label: { Label(loc("Ablak előtérbe"), systemImage: "macwindow") }
+            Button { showWindow() } label: { Label(loc("Bring window to front"), systemImage: "macwindow") }
                 .buttonStyle(.plain)
-            Toggle(loc("Dock-ikon megjelenítése"), isOn: $model.showDockIcon)
+            Toggle(loc("Show Dock icon"), isOn: $model.showDockIcon)
                 .toggleStyle(.checkbox)
             Divider()
-            Button { NSApp.terminate(nil) } label: { Label(loc("Kilépés"), systemImage: "power") }
+            Button { NSApp.terminate(nil) } label: { Label(loc("Quit"), systemImage: "power") }
                 .buttonStyle(.plain)
         }
         .padding(12)

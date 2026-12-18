@@ -90,26 +90,26 @@ public extension Torrent {
         case queuedToSeed = 5
         case seeding = 6
 
-        /// Human-readable status text (Hungarian), independent of any per-torrent state
+        /// Human-readable status text (English source string), independent of any per-torrent state
         /// (verification progress is layered on top by `Torrent.statusText`). The single
         /// source of truth for this string — other call sites (e.g. the rule engine's
         /// dry-run) read this instead of duplicating the literal.
         public var text: String {
             switch self {
-            case .stopped: return "Leállítva"
-            case .queuedToVerify: return "Ellenőrzésre vár"
-            case .verifying: return "Ellenőrzés"
-            case .queuedToDownload: return "Letöltésre vár"
-            case .downloading: return "Letöltés"
-            case .queuedToSeed: return "Seedelésre vár"
-            case .seeding: return "Seedelés"
+            case .stopped: return "Stopped"
+            case .queuedToVerify: return "Queued to verify"
+            case .verifying: return "Verifying"
+            case .queuedToDownload: return "Queued to download"
+            case .downloading: return "Downloading"
+            case .queuedToSeed: return "Queued to seed"
+            case .seeding: return "Seeding"
             }
         }
     }
 
     var statusValue: Status { Status(rawValue: status ?? 0) ?? .stopped }
 
-    /// Human-readable status text (Hungarian).
+    /// Human-readable status text (English source string).
     var statusText: String {
         switch statusValue {
         case .verifying: return "\(statusValue.text) \(Format.percent(recheckProgress ?? 0))"

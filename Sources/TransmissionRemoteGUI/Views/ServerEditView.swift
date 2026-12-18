@@ -32,15 +32,15 @@ struct ServerEditView: View {
 
     private var connectionForm: some View {
         Form {
-            TextField(loc("Név"), text: $name)
+            TextField(loc("Name"), text: $name)
                 .accessibilityIdentifier("server.name")
-            TextField(loc("Hoszt"), text: $host)
+            TextField(loc("Host"), text: $host)
             TextField("Port", text: $port)
-            TextField(loc("RPC útvonal"), text: $path)
+            TextField(loc("RPC path"), text: $path)
             Toggle("HTTPS", isOn: $useHTTPS)
             if showsCleartextWarning {
                 Label {
-                    Text(loc("Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton."))
+                    Text(loc("Unencrypted connection: the password crosses the network in plain text."))
                         .foregroundStyle(.secondary)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -49,19 +49,19 @@ struct ServerEditView: View {
                 .font(.callout)
                 .accessibilityIdentifier("cleartext-warning")
             }
-            TextField(loc("Felhasználónév (opcionális)"), text: $username)
-            SecureField(loc("Jelszó (opcionális)"), text: $password)
+            TextField(loc("Username (optional)"), text: $username)
+            SecureField(loc("Password (optional)"), text: $password)
             HStack {
-                Text(loc("Frissítés"))
+                Text(loc("Refresh"))
                 Slider(value: $refreshInterval, in: 1...30, step: 1)
-                Text("\(Int(refreshInterval)) \(loc("mp"))").monospacedDigit().frame(width: 48)
+                Text("\(Int(refreshInterval)) \(loc("s"))").monospacedDigit().frame(width: 48)
             }
-            Section(loc("Kliens-tanúsítvány (mTLS, opcionális)")) {
+            Section(loc("Client certificate (mTLS, optional)")) {
                 HStack {
-                    TextField(loc(".p12 fájl útvonala"), text: $clientCertPath)
-                    Button(loc("Tallózás…")) { showCertImporter = true }
+                    TextField(loc(".p12 file path"), text: $clientCertPath)
+                    Button(loc("Browse…")) { showCertImporter = true }
                 }
-                SecureField(loc("Tanúsítvány jelszava"), text: $clientCertPassword)
+                SecureField(loc("Certificate password"), text: $clientCertPassword)
             }
         }
         .formStyle(.grouped)
@@ -71,14 +71,14 @@ struct ServerEditView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(isEditing ? loc("Szerver szerkesztése") : loc("Új szerver"))
+            Text(isEditing ? loc("Edit server") : loc("New server"))
                 .font(.title2.bold())
                 .padding(.bottom, 12)
 
             Picker("", selection: $section) {
-                Text(loc("Csatlakozás")).tag(EditSection.connection)
-                Text(loc("Útvonal-hozzárendelések")).tag(EditSection.pathMappings)
-                Text(loc("Figyelt mappa")).tag(EditSection.watchFolder)
+                Text(loc("Connect")).tag(EditSection.connection)
+                Text(loc("Path Mappings")).tag(EditSection.pathMappings)
+                Text(loc("Watch Folder")).tag(EditSection.watchFolder)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -103,9 +103,9 @@ struct ServerEditView: View {
 
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }
+                Button(loc("Cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isEditing ? loc("Mentés") : loc("Hozzáadás")) { save() }
+                Button(isEditing ? loc("Save") : loc("Add")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSave || saveTask != nil)
                     .accessibilityIdentifier("server.save")
@@ -140,21 +140,21 @@ struct ServerEditView: View {
     private var watchFolderTab: some View {
         Form {
             Section {
-                TextField(loc("Helyi mappa"), text: $watchFolderPath,
-                          prompt: Text(loc("Nincs kiválasztott mappa")))
+                TextField(loc("Local folder"), text: $watchFolderPath,
+                          prompt: Text(loc("No folder selected")))
                     .accessibilityIdentifier("watchFolder.path")
                 HStack {
-                    Button(loc("Tallózás…"), action: chooseWatchFolder)
+                    Button(loc("Browse…"), action: chooseWatchFolder)
                         .accessibilityIdentifier("watchFolder.choose")
-                    Button(loc("Eltávolítás")) { watchFolderPath = "" }
+                    Button(loc("Remove")) { watchFolderPath = "" }
                         .disabled(watchFolderPath.isEmpty)
                         .accessibilityIdentifier("watchFolder.clear")
                 }
                 if !watchFolderIsValid {
-                    Text(loc("Adj meg egy / jellel kezdődő helyi útvonalat."))
+                    Text(loc("Enter a local path starting with /."))
                         .foregroundStyle(.red)
                 } else if watchFolderInUse {
-                    Text(loc("Ezt a mappát már egy másik szerver figyeli."))
+                    Text(loc("This folder is already watched for another server."))
                         .foregroundStyle(.red)
                 } else if let problem = watchFolderProblem {
                     Label(watchFolderMessage(problem), systemImage: "exclamationmark.triangle")
@@ -164,7 +164,7 @@ struct ServerEditView: View {
                         .accessibilityIdentifier("watchFolder.status")
                 }
             } footer: {
-                Text(loc("Az app futása közben a mappába kerülő .torrent fájlok automatikusan erre a szerverre kerülnek. A szerver az alapértelmezett letöltési mappáját használja."))
+                Text(loc("While the app is running, .torrent files placed here are added to this server. The server uses its default download folder."))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -175,19 +175,19 @@ struct ServerEditView: View {
     private func watchFolderMessage(_ problem: WatchFolderImporter.Problem) -> String {
         switch problem {
         case .cannotReadFolder:
-            loc("A figyelt mappa nem olvasható. Ellenőrizd az útvonalat és a macOS fájlhozzáférési engedélyeit.")
+            loc("Can’t read the watch folder. Check the path and the app’s file access in macOS.")
         case .cannotReadFile(let name):
-            String(format: loc("Nem olvasható a fájl: %@"), name)
+            String(format: loc("Can’t read the file: %@"), name)
         case .cannotRenameFile(let name):
-            String(format: loc("Nem nevezhető át a fájl: %@"), name)
+            String(format: loc("Can’t rename the file: %@"), name)
         case .fileTooLarge(let name):
-            String(format: loc("A fájl nagyobb a 10 MB-os korlátnál: %@"), name)
+            String(format: loc("The file exceeds the 10 MB limit: %@"), name)
         }
     }
 
     private func chooseWatchFolder() {
         let panel = NSOpenPanel()
-        panel.title = loc("Figyelt mappa")
+        panel.title = loc("Watch Folder")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true

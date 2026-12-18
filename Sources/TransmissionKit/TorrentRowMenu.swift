@@ -26,7 +26,7 @@ public enum TorrentRowCommand: String, CaseIterable, Sendable {
 /// Pure, UI-independent rules and layout for the torrent list's context menu.
 public enum TorrentRowMenu {
 
-    /// One entry of the menu, in display order. `titleKey` is the Hungarian source string
+    /// One entry of the menu, in display order. `titleKey` is the English source string
     /// the app looks up with `loc()`; `separatorAfter` draws a divider below the item.
     ///
     /// The layout lives here rather than in the view so a test can assert that every
@@ -39,22 +39,22 @@ public enum TorrentRowMenu {
     }
 
     public static let layout: [Entry] = [
-        Entry(command: .start, titleKey: "Indítás", separatorAfter: false),
-        Entry(command: .stop, titleKey: "Leállítás", separatorAfter: true),
-        Entry(command: .move, titleKey: "Áthelyezés…", separatorAfter: false),
-        Entry(command: .rename, titleKey: "Átnevezés…", separatorAfter: false),
-        Entry(command: .editProperties, titleKey: "Tulajdonságok…", separatorAfter: true),
-        Entry(command: .verify, titleKey: "Ellenőrzés (verify)", separatorAfter: false),
-        Entry(command: .reannounce, titleKey: "Újrabejelentés a trackernek", separatorAfter: true),
-        Entry(command: .queueTop, titleKey: "Sor elejére", separatorAfter: false),
-        Entry(command: .queueUp, titleKey: "Feljebb a sorban", separatorAfter: false),
-        Entry(command: .queueDown, titleKey: "Lejjebb a sorban", separatorAfter: false),
-        Entry(command: .queueBottom, titleKey: "Sor végére", separatorAfter: true),
-        Entry(command: .showInFinder, titleKey: "Megjelenítés a Finderben", separatorAfter: true),
-        Entry(command: .copyName, titleKey: "Név másolása", separatorAfter: false),
-        Entry(command: .copyHash, titleKey: "Hash másolása", separatorAfter: true),
-        Entry(command: .removeKeepData, titleKey: "Törlés a listából", separatorAfter: false),
-        Entry(command: .removeWithData, titleKey: "Törlés az adatokkal együtt", separatorAfter: false),
+        Entry(command: .start, titleKey: "Start", separatorAfter: false),
+        Entry(command: .stop, titleKey: "Stop", separatorAfter: true),
+        Entry(command: .move, titleKey: "Move…", separatorAfter: false),
+        Entry(command: .rename, titleKey: "Rename…", separatorAfter: false),
+        Entry(command: .editProperties, titleKey: "Properties…", separatorAfter: true),
+        Entry(command: .verify, titleKey: "Verify", separatorAfter: false),
+        Entry(command: .reannounce, titleKey: "Reannounce to tracker", separatorAfter: true),
+        Entry(command: .queueTop, titleKey: "Move to Top", separatorAfter: false),
+        Entry(command: .queueUp, titleKey: "Move Up", separatorAfter: false),
+        Entry(command: .queueDown, titleKey: "Move Down", separatorAfter: false),
+        Entry(command: .queueBottom, titleKey: "Move to Bottom", separatorAfter: true),
+        Entry(command: .showInFinder, titleKey: "Show in Finder", separatorAfter: true),
+        Entry(command: .copyName, titleKey: "Copy name", separatorAfter: false),
+        Entry(command: .copyHash, titleKey: "Copy hash", separatorAfter: true),
+        Entry(command: .removeKeepData, titleKey: "Remove from list", separatorAfter: false),
+        Entry(command: .removeWithData, titleKey: "Delete along with data", separatorAfter: false),
     ]
 
     /// The rows a right-click should act on.

@@ -15,17 +15,17 @@ struct TorrentListView: View {
         Group {
             switch model.connection {
             case .disconnected:
-                placeholder(icon: "network.slash", title: loc("Nincs kapcsolat"),
-                            subtitle: loc("Válassz szervert a Beállításokban (⌘,)"))
+                placeholder(icon: "network.slash", title: loc("Not connected"),
+                            subtitle: loc("Choose a server in Settings (⌘,)"))
             case .connecting:
-                ProgressView(loc("Csatlakozás…"))
+                ProgressView(loc("Connecting…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message):
-                placeholder(icon: "exclamationmark.triangle", title: loc("Hiba"), subtitle: message)
+                placeholder(icon: "exclamationmark.triangle", title: loc("Error"), subtitle: message)
             case .connected:
                 if model.displayedTorrents.isEmpty {
-                    placeholder(icon: "tray", title: loc("Nincs torrent"),
-                                subtitle: loc("Ehhez a szűrőhöz nincs megjeleníthető torrent."))
+                    placeholder(icon: "tray", title: loc("No torrents"),
+                                subtitle: loc("No torrents match this filter."))
                 } else {
                     TorrentTableView(
                         torrents: model.displayedTorrents,
@@ -65,19 +65,19 @@ struct TorrentListView: View {
             )
         }
         .confirmationDialog(
-            loc("Biztosan törlöd a kijelölt torrent(eket)?"),
+            loc("Delete the selected torrent(s)?"),
             isPresented: Binding(get: { removeRequest != nil },
                                  set: { if !$0 { removeRequest = nil } }),
             titleVisibility: .visible,
             presenting: removeRequest
         ) { request in
-            Button(request.deleteData ? loc("Törlés az adatokkal együtt") : loc("Törlés a listából"),
+            Button(request.deleteData ? loc("Delete along with data") : loc("Remove from list"),
                    role: .destructive) {
                 Task { await model.remove(ids: request.ids, deleteData: request.deleteData) }
             }
-            Button(loc("Mégse"), role: .cancel) {}
+            Button(loc("Cancel"), role: .cancel) {}
         }
-        .alert(loc("A művelet nem sikerült"),
+        .alert(loc("The action failed"),
                isPresented: Binding(get: { model.actionError != nil },
                                     set: { if !$0 { model.actionError = nil } }),
                presenting: model.actionError) { _ in

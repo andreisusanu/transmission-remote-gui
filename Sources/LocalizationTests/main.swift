@@ -41,8 +41,11 @@ let defaults = UserDefaults(suiteName: suite)!
 defer { defaults.removePersistentDomain(forName: suite) }
 let l10n = Localization(defaults: defaults, preferredLanguages: { ["zh-Hans-CN"] })
 let englishPack = AppLanguage.english.pack!
+let hungarianPack = AppLanguage.hungarian.pack!
 let simplifiedChinesePack = AppLanguage.simplifiedChinese.pack!
 let frenchPack = AppLanguage.french.pack!
+let statusKeys = [Torrent.Status.stopped, .queuedToVerify, .verifying, .queuedToDownload, .downloading,
+                  .queuedToSeed, .seeding].map(\.text)
 
 print("Language selection and persistence")
 let preferences: [([String], AppLanguage)] = [
@@ -89,7 +92,7 @@ t.test("Language picker has unique IDs and native language names") {
 }
 
 print("\nDictionary coverage and fallback")
-t.test("Every static loc() call has a Chinese translation") {
+t.test("Every static loc() call is translated in every pack") {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("TransmissionRemoteGUI")
     let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)!
@@ -104,46 +107,81 @@ t.test("Every static loc() call has a Chinese translation") {
         }
     }
     try t.expect(keys.count > 200, "Source scan must find the UI strings")
-    let missing = keys.filter { (simplifiedChinesePack.strings[$0] ?? "").isEmpty }.sorted()
-    try t.equal(missing, [])
-    let missingFrench = keys.filter { (frenchPack.strings[$0] ?? "").isEmpty }.sorted()
-    try t.equal(missingFrench, [])
+    for pack in [hungarianPack, simplifiedChinesePack, frenchPack] {
+        let missing = keys.filter { (pack.strings[$0] ?? "").isEmpty }.sorted()
+        try t.expect(missing.isEmpty, "\(pack.title) is missing: \(missing)")
+    }
 }
-for (key, expected) in englishPack.strings.sorted(by: { $0.key < $1.key }) {
-    t.test("English unchanged and Chinese covered: \(key)") {
+// English is the source language, so the Hungarian pack serves as the full list of keys.
+for (key, hungarian) in hungarianPack.strings.sorted(by: { $0.key < $1.key }) {
+    t.test("Key covered in all languages: \(key)") {
         l10n.language = .english
-        try t.equal(l10n.text(key), expected)
+        try t.equal(l10n.text(key), englishPack.strings[key] ?? key)
         l10n.language = .hungarian
-        try t.equal(l10n.text(key), key)
+        try t.equal(l10n.text(key), hungarian)
         try t.expect(!(simplifiedChinesePack.strings[key] ?? "").isEmpty, "Missing Chinese translation")
         l10n.language = .simplifiedChinese
         try t.equal(l10n.text(key), simplifiedChinesePack.strings[key]!)
     }
 }
+t.test("English entries only strip a context suffix from a key in use") {
+    for (key, text) in englishPack.strings {
+        try t.expect(key.hasPrefix(text + " (") && key.hasSuffix(")"), "Not a context suffix: \(key)")
+        try t.expect(hungarianPack.strings[key] != nil, "Unused English entry: \(key)")
+    }
+}
+/// Letters that plain English text does not use; "µ" is in the µTP protocol name.
+func foreignLetters(_ text: String) -> String {
+    String(text.filter { $0.isLetter && !$0.isASCII && $0 != "µ" && $0 != "\u{03BC}" })
+}
+t.test("UI keys and statuses are English") {
+    for pack in [hungarianPack, simplifiedChinesePack, frenchPack] {
+        let keys = Array(pack.strings.keys) + Array(pack.statuses.keys)
+        try t.equal(keys.filter { !foreignLetters($0).isEmpty }.sorted(), [])
+    }
+}
+t.test("App and Kit sources contain no translated text") {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    var scanned = 0
+    for target in ["TransmissionRemoteGUI", "TransmissionKit"] {
+        let files = FileManager.default.enumerator(
+            at: root.appendingPathComponent(target), includingPropertiesForKeys: nil)!
+        for case let file as URL in files where file.pathExtension == "swift" {
+            scanned += 1
+            let source = try String(contentsOf: file, encoding: .utf8)
+            for (index, line) in source.components(separatedBy: "\n").enumerated() {
+                try t.expect(foreignLetters(line).isEmpty,
+                             "\(file.lastPathComponent):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+    }
+    try t.expect(scanned > 40, "Source scan must find the app and Kit files")
+}
 t.test("An incomplete future pack falls back to English, then the key") {
     let partial = LanguagePack(title: "Test", localeIdentifier: "fr_FR", languageCodes: ["fr"],
-                               strings: ["Hozzáadás": "Ajouter"])
-    try t.equal(partial.text("Hozzáadás", fallback: englishPack), "Ajouter")
-    try t.equal(partial.text("Leállítás", fallback: englishPack), "Stop")
+                               strings: ["Add": "Ajouter"])
+    try t.equal(partial.text("Add", fallback: englishPack), "Ajouter")
+    try t.equal(partial.text("Stop", fallback: englishPack), "Stop")
+    try t.equal(partial.text("Open (port)", fallback: englishPack), "Open")
     try t.equal(partial.text("unknown-key", fallback: englishPack), "unknown-key")
 }
 // Sidebar section titles pass through groupSection before loc(), so the literal scan
 // above cannot discover them. Keep explicit coverage for these upstream additions.
 let sidebarAllTitles = [
-    ("Összes tracker", "All Trackers", "全部 Tracker"),
-    ("Összes mappa", "All Folders", "全部文件夹"),
-    ("Összes címke", "All Labels", "全部标签"),
+    ("All Trackers", "全部 Tracker"),
+    ("All Folders", "全部文件夹"),
+    ("All Labels", "全部标签"),
 ]
-for (key, english, chinese) in sidebarAllTitles {
+for (key, chinese) in sidebarAllTitles {
     t.test("Sidebar reset title in all languages: \(key)") {
-        l10n.language = .english; try t.equal(l10n.text(key), english)
+        l10n.language = .english; try t.equal(l10n.text(key), key)
         l10n.language = .simplifiedChinese; try t.equal(l10n.text(key), chinese)
-        l10n.language = .hungarian; try t.equal(l10n.text(key), key)
+        l10n.language = .hungarian; try t.equal(l10n.text(key), hungarianPack.strings[key]!)
         l10n.language = .system; try t.equal(l10n.text(key), chinese)
         let englishSystem = Localization(defaults: defaults, preferredLanguages: { ["en-US"] })
-        try t.equal(englishSystem.text(key), english)
+        try t.equal(englishSystem.text(key), key)
         try t.equal(LanguagePack(title: "Test", localeIdentifier: "fr_FR", languageCodes: ["fr"])
-            .text(key, fallback: englishPack), english)
+            .text(key, fallback: englishPack), key)
     }
 }
 for language in AppLanguage.allCases {
@@ -153,20 +191,19 @@ for language in AppLanguage.allCases {
     }
 }
 
-t.test("Every English key has a French translation") {
-    let missing = englishPack.strings.keys.filter {
+t.test("Every key has a French translation") {
+    let missing = hungarianPack.strings.keys.filter {
         (frenchPack.strings[$0] ?? "").isEmpty
     }.sorted()
     try t.equal(missing, [])
 }
 
-t.test("Every English status has a French translation") {
-    let missing = englishPack.statuses.keys.filter { (frenchPack.statuses[$0] ?? "").isEmpty }.sorted()
-    try t.equal(missing, [])
-}
-t.test("French tab labels and statuses stay distinct") {
-    for key in frenchPack.statuses.keys where frenchPack.strings[key] != nil && englishPack.statuses[key] != englishPack.strings[key] {
-        try t.expect(frenchPack.statuses[key] != frenchPack.strings[key], "French status collides with label: \(key)")
+t.test("Every status is translated in every pack") {
+    for pack in [hungarianPack, simplifiedChinesePack, frenchPack] {
+        for key in statusKeys {
+            try t.expect(!(pack.statuses[key] ?? "").isEmpty, "\(pack.title) is missing status: \(key)")
+        }
+        try t.equal(Set(pack.statuses.keys), Set(statusKeys))
     }
 }
 
@@ -179,22 +216,22 @@ t.test("French locale and language detection") {
 print("\nTorrent statuses (separate from labels)")
 for entry in TorrentRowMenu.layout {
     t.test("Row menu command translated: \(entry.command)") {
-        try t.expect(englishPack.strings[entry.titleKey] != nil, "Missing English menu title")
+        try t.expect(hungarianPack.strings[entry.titleKey] != nil, "Missing Hungarian menu title")
         try t.expect(simplifiedChinesePack.strings[entry.titleKey] != nil, "Missing Chinese menu title")
         try t.expect(frenchPack.strings[entry.titleKey] != nil, "Missing French menu title")
     }
 }
-for (key, english, chinese) in [
-    ("Sorpozíció", "Queue Position", "队列位置"),
-    ("Sor elejére", "Move to Top", "移到顶部"),
-    ("Feljebb a sorban", "Move Up", "上移"),
-    ("Lejjebb a sorban", "Move Down", "下移"),
-    ("Sor végére", "Move to Bottom", "移到底部"),
+for (key, chinese) in [
+    ("Queue Position", "队列位置"),
+    ("Move to Top", "移到顶部"),
+    ("Move Up", "上移"),
+    ("Move Down", "下移"),
+    ("Move to Bottom", "移到底部"),
 ] {
     t.test("Queue title in all languages: \(key)") {
-        l10n.language = .english; try t.equal(l10n.text(key), english)
+        l10n.language = .english; try t.equal(l10n.text(key), key)
         l10n.language = .simplifiedChinese; try t.equal(l10n.text(key), chinese)
-        l10n.language = .hungarian; try t.equal(l10n.text(key), key)
+        l10n.language = .hungarian; try t.equal(l10n.text(key), hungarianPack.strings[key]!)
     }
 }
 let statuses: [(Torrent.Status, String, String)] = [
@@ -207,18 +244,18 @@ for (status, english, chinese) in statuses {
     t.test("Status \(status.rawValue) in all languages") {
         l10n.language = .english; try t.equal(l10n.status(status.text), english)
         l10n.language = .simplifiedChinese; try t.equal(l10n.status(status.text), chinese)
-        l10n.language = .hungarian; try t.equal(l10n.status(status.text), status.text)
+        l10n.language = .hungarian; try t.equal(l10n.status(status.text), hungarianPack.statuses[status.text]!)
     }
 }
 t.test("All seven torrent statuses are translated into French") {
     let expected: [String: String] = [
-        "Leállítva": "Arrêté",
-        "Ellenőrzésre vár": "En attente de vérification",
-        "Ellenőrzés": "Vérification",
-        "Letöltésre vár": "En attente de téléchargement",
-        "Letöltés": "En téléchargement",
-        "Seedelésre vár": "En attente de partage",
-        "Seedelés": "En partage"
+        "Stopped": "Arrêté",
+        "Queued to verify": "En attente de vérification",
+        "Verifying": "Vérification",
+        "Queued to download": "En attente de téléchargement",
+        "Downloading": "En téléchargement",
+        "Queued to seed": "En attente de partage",
+        "Seeding": "En partage"
     ]
     l10n.language = .french
     for (key, value) in expected {
@@ -238,22 +275,22 @@ for progress in [0.0, 0.45, 1.0] {
         l10n.language = .french
         try t.equal(l10n.status(torrent.statusText), "Vérification " + Format.percent(progress))
         l10n.language = .hungarian
-        try t.equal(l10n.status(torrent.statusText), torrent.statusText)
+        try t.equal(l10n.status(torrent.statusText), hungarianPack.statuses["Verifying"]! + " " + Format.percent(progress))
     }
 }
 t.test("Download tab and downloading status do not collide") {
     l10n.language = .simplifiedChinese
-    try t.equal(l10n.text("Letöltés"), "下载")
-    try t.equal(l10n.status("Letöltés"), "下载中")
+    try t.equal(l10n.text("Download"), "下载")
+    try t.equal(l10n.status("Downloading"), "下载中")
     l10n.language = .french
-    try t.equal(l10n.text("Letöltés"), "Téléchargement")
-    try t.equal(l10n.status("Letöltés"), "En téléchargement")
+    try t.equal(l10n.text("Download"), "Téléchargement")
+    try t.equal(l10n.status("Downloading"), "En téléchargement")
     try t.equal(l10n.status("custom daemon status"), "custom daemon status")
 }
 t.test("Known tracker success translated, arbitrary diagnostics untouched") {
     l10n.language = .simplifiedChinese
     try t.equal(l10n.trackerResult("Success"), "成功")
-    for detail in ["Hozzáadás", "Connection timed out", "", "Tracker returned 403"] {
+    for detail in ["Add", "Connection timed out", "", "Tracker returned 403"] {
         try t.equal(l10n.trackerResult(detail), detail)
     }
     try t.equal(l10n.trackerResult(nil), "—")
@@ -262,11 +299,11 @@ t.test("Known tracker success translated, arbitrary diagnostics untouched") {
 }
 t.test("Notification title and minutes follow language") {
     l10n.language = .english
-    try t.equal(l10n.text("Torrent kész"), "Torrent finished")
-    try t.equal(l10n.text("perc"), "min")
+    try t.equal(l10n.text("Torrent finished"), "Torrent finished")
+    try t.equal(l10n.text("min"), "min")
     l10n.language = .simplifiedChinese
-    try t.equal(l10n.text("Torrent kész"), "种子下载完成")
-    try t.equal(l10n.text("perc"), "分钟")
+    try t.equal(l10n.text("Torrent finished"), "种子下载完成")
+    try t.equal(l10n.text("min"), "分钟")
 }
 for (language, locale) in [(AppLanguage.hungarian, "hu_HU"), (.english, "en_US"), (.simplifiedChinese, "zh_CN"), (.french, "fr_FR")] {
     t.test("Weekday locale for \(language.rawValue)") {
@@ -284,13 +321,13 @@ t.test("SwiftUI observation invalidates when language changes") {
     let changed = ObservationFlag()
     l10n.language = .english
     withObservationTracking {
-        _ = l10n.text("Hozzáadás")
+        _ = l10n.text("Add")
     } onChange: {
         changed.set()
     }
     l10n.language = .simplifiedChinese
     try t.expect(changed.isSet, "Language must trigger view invalidation")
-    try t.equal(l10n.text("Hozzáadás"), "添加")
+    try t.equal(l10n.text("Add"), "添加")
 }
 
 print("\n\(t.passed) passed, \(t.failed) failed")

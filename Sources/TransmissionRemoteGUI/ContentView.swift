@@ -74,7 +74,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .searchable(text: $model.searchText, placement: .toolbar, prompt: loc("Keresés"))
+            .searchable(text: $model.searchText, placement: .toolbar, prompt: loc("Search"))
             .task(id: model.selection.isEmpty) {
                 if model.selection.isEmpty {
                     try? await Task.sleep(for: .milliseconds(300))
@@ -100,17 +100,17 @@ struct ContentView: View {
             RulesView().environment(model)
         }
         .confirmationDialog(
-            loc("Biztosan törlöd a kijelölt torrent(eket)?"),
+            loc("Delete the selected torrent(s)?"),
             isPresented: $removeConfirm,
             titleVisibility: .visible
         ) {
-            Button(loc("Törlés a listából"), role: .destructive) {
+            Button(loc("Remove from list"), role: .destructive) {
                 Task { await model.remove(deleteData: false) }
             }
-            Button(loc("Törlés az adatokkal együtt"), role: .destructive) {
+            Button(loc("Delete along with data"), role: .destructive) {
                 Task { await model.remove(deleteData: true) }
             }
-            Button(loc("Mégse"), role: .cancel) {}
+            Button(loc("Cancel"), role: .cancel) {}
         }
         .dynamicTypeSize(DynamicTypeSize.forScale(model.uiScale))
         .onDrop(of: [.fileURL, .url, .text], isTargeted: nil) { providers in
@@ -186,35 +186,35 @@ struct ContentView: View {
             Button {
                 model.showAddTorrent()
             } label: {
-                Label(loc("Hozzáadás"), systemImage: "plus")
+                Label(loc("Add"), systemImage: "plus")
             }
             .disabled(!model.isConnected)
 
             Button {
                 Task { await model.start() }
             } label: {
-                Label(loc("Indítás"), systemImage: "play.fill")
+                Label(loc("Start"), systemImage: "play.fill")
             }
             .disabled(model.selection.isEmpty)
 
             Button {
                 Task { await model.stop() }
             } label: {
-                Label(loc("Leállítás"), systemImage: "pause.fill")
+                Label(loc("Stop"), systemImage: "pause.fill")
             }
             .disabled(model.selection.isEmpty)
 
             Button(role: .destructive) {
                 removeConfirm = true
             } label: {
-                Label(loc("Törlés"), systemImage: "trash")
+                Label(loc("Delete"), systemImage: "trash")
             }
             .disabled(model.selection.isEmpty)
 
             Button {
                 Task { await model.refresh() }
             } label: {
-                Label(loc("Frissítés"), systemImage: "arrow.clockwise")
+                Label(loc("Refresh"), systemImage: "arrow.clockwise")
             }
             .disabled(!model.isConnected)
         }
@@ -223,25 +223,25 @@ struct ContentView: View {
         ToolbarItem {
             Menu {
                 Button { Task { await model.verify() } } label: {
-                    Label(loc("Ellenőrzés (verify)"), systemImage: "checkmark.shield")
+                    Label(loc("Verify"), systemImage: "checkmark.shield")
                 }
                 Button { Task { await model.reannounce() } } label: {
-                    Label(loc("Újrabejelentés a trackernek"), systemImage: "dot.radiowaves.up.forward")
+                    Label(loc("Reannounce to tracker"), systemImage: "dot.radiowaves.up.forward")
                 }
                 Divider()
                 Button { Task { await model.setSequential(on: true) } } label: {
-                    Label(loc("Streaming (sorrendi) letöltés be"), systemImage: "play.rectangle.on.rectangle")
+                    Label(loc("Enable streaming (sequential)"), systemImage: "play.rectangle.on.rectangle")
                 }
                 .disabled(!model.supportsSequential)
                 Button { Task { await model.setSequential(on: false) } } label: {
-                    Label(loc("Streaming letöltés ki"), systemImage: "stop.rectangle")
+                    Label(loc("Disable streaming"), systemImage: "stop.rectangle")
                 }
                 .disabled(!model.supportsSequential)
                 if !model.supportsSequential {
-                    Text("\(loc("Sorrendi letöltéshez Transmission 4.1+ szükséges")) (\(loc("a szerveren")): \(model.daemonVersion))")
+                    Text("\(loc("Sequential download requires Transmission 4.1+")) (\(loc("server")): \(model.daemonVersion))")
                 }
             } label: {
-                Label(loc("Egyéb műveletek"), systemImage: "ellipsis.circle")
+                Label(loc("More actions"), systemImage: "ellipsis.circle")
             }
             .disabled(model.selection.isEmpty)
         }
@@ -249,7 +249,7 @@ struct ContentView: View {
         // Statistics panel (speed graph + totals).
         ToolbarItem {
             Button { showingStats = true } label: {
-                Label(loc("Statisztika"), systemImage: "chart.line.uptrend.xyaxis")
+                Label(loc("Statistics"), systemImage: "chart.line.uptrend.xyaxis")
             }
             .disabled(!model.isConnected)
         }
@@ -257,14 +257,14 @@ struct ContentView: View {
         // RSS auto-downloader manager.
         ToolbarItem {
             Button { showingRSS = true } label: {
-                Label(loc("RSS auto-letöltő"), systemImage: "dot.radiowaves.up.forward")
+                Label(loc("RSS auto-downloader"), systemImage: "dot.radiowaves.up.forward")
             }
         }
 
         // Rule engine manager (list, order, run).
         ToolbarItem {
             Button { showingRules = true } label: {
-                Label(loc("Szabályok"), systemImage: "slider.horizontal.3")
+                Label(loc("Rules"), systemImage: "slider.horizontal.3")
             }
             .disabled(!model.isConnected)
         }
@@ -274,28 +274,28 @@ struct ContentView: View {
             Button {
                 model.toggleAltSpeed()
             } label: {
-                Label(loc("Turtle mód"), systemImage: model.isAltSpeedOn ? "tortoise.fill" : "tortoise")
+                Label(loc("Turtle mode"), systemImage: model.isAltSpeedOn ? "tortoise.fill" : "tortoise")
             }
             .disabled(!model.isConnected)
             .foregroundStyle(model.isAltSpeedOn ? Color.green : Color.primary)
-            .help(model.isAltSpeedOn ? loc("Alternatív sebességkorlát BE — kikapcsolás") : loc("Alternatív sebességkorlát (turtle) bekapcsolása"))
+            .help(model.isAltSpeedOn ? loc("Alternative speed limit ON — turn off") : loc("Turn on alternative (turtle) speed limit"))
         }
 
         // Opens/closes the Details panel; the arrow chooses where it sits (right or bottom).
         ToolbarItem {
             Menu {
-                Picker(loc("Részletek helye"), selection: $inspectorPosition) {
+                Picker(loc("Details Position"), selection: $inspectorPosition) {
                     ForEach(InspectorPosition.allCases) { position in
                         Label(loc(position.title), systemImage: position.systemImage).tag(position)
                     }
                 }
                 .pickerStyle(.inline)
             } label: {
-                Label(loc("Részletek"), systemImage: inspectorPosition.systemImage)
+                Label(loc("Details"), systemImage: inspectorPosition.systemImage)
             } primaryAction: {
                 toggleInspector()
             }
-            .help(loc("Részletek panel megjelenítése/elrejtése (⌘I)"))
+            .help(loc("Show/hide the details panel (⌘I)"))
         }
     }
 }

@@ -64,7 +64,7 @@ public actor RPCClient {
         }
 
         guard let http = response as? HTTPURLResponse else {
-            throw RPCError.transport("Nem HTTP válasz érkezett.")
+            throw RPCError.transport("Received a non-HTTP response.")
         }
 
         switch http.statusCode {
@@ -96,7 +96,7 @@ public actor RPCClient {
             throw RPCError.rpcFailure(envelope.result)
         }
         guard let arguments = envelope.arguments else {
-            throw RPCError.decoding("Hiányzó 'arguments' a válaszban.")
+            throw RPCError.decoding("Missing 'arguments' in the response.")
         }
         return arguments
     }

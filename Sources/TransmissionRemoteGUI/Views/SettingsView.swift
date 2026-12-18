@@ -13,19 +13,19 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $selection) {
             // General (language) — always available.
-            GeneralSettingsTab().tabItem { Label(loc("Általános"), systemImage: "gearshape") }.tag("general")
+            GeneralSettingsTab().tabItem { Label(loc("General"), systemImage: "gearshape") }.tag("general")
 
             // Server management — available without a connection (connecting starts here).
-            ServersSettingsTab().tabItem { Label(loc("Szerverek"), systemImage: "server.rack") }.tag("servers")
+            ServersSettingsTab().tabItem { Label(loc("Servers"), systemImage: "server.rack") }.tag("servers")
 
             // The daemon's global settings — only with a live connection.
             if model.sessionInfo != nil {
-                SpeedSettingsTab().tabItem { Label(loc("Sebesség"), systemImage: "speedometer") }.tag("speed")
-                PeerSettingsTab().tabItem { Label(loc("Peerek"), systemImage: "person.2") }.tag("peers")
-                NetworkSettingsTab().tabItem { Label(loc("Hálózat"), systemImage: "network") }.tag("network")
-                QueueSettingsTab().tabItem { Label(loc("Sorok"), systemImage: "list.number") }.tag("queue")
-                DownloadSettingsTab().tabItem { Label(loc("Letöltés"), systemImage: "arrow.down.circle") }.tag("download")
-                SeedingSettingsTab().tabItem { Label(loc("Seedelés"), systemImage: "arrow.up.circle") }.tag("seeding")
+                SpeedSettingsTab().tabItem { Label(loc("Speed"), systemImage: "speedometer") }.tag("speed")
+                PeerSettingsTab().tabItem { Label(loc("Peers"), systemImage: "person.2") }.tag("peers")
+                NetworkSettingsTab().tabItem { Label(loc("Network"), systemImage: "network") }.tag("network")
+                QueueSettingsTab().tabItem { Label(loc("Queues"), systemImage: "list.number") }.tag("queue")
+                DownloadSettingsTab().tabItem { Label(loc("Download"), systemImage: "arrow.down.circle") }.tag("download")
+                SeedingSettingsTab().tabItem { Label(loc("Seeding"), systemImage: "arrow.up.circle") }.tag("seeding")
             }
         }
         // The Settings window's tab toolbar does not pick up tabs that appear later, so it is
@@ -50,44 +50,44 @@ private struct GeneralSettingsTab: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            Picker(loc("Megjelenés"), selection: $model.appearanceMode) {
-                Text(loc("Rendszer")).tag(AppAppearanceMode.system)
-                Text(loc("Világos")).tag(AppAppearanceMode.light)
-                Text(loc("Sötét")).tag(AppAppearanceMode.dark)
+            Picker(loc("Appearance"), selection: $model.appearanceMode) {
+                Text(loc("System")).tag(AppAppearanceMode.system)
+                Text(loc("Light")).tag(AppAppearanceMode.light)
+                Text(loc("Dark")).tag(AppAppearanceMode.dark)
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("settings.appearance")
 
-            Picker(loc("Nyelv"), selection: $l10n.language) {
+            Picker(loc("Language"), selection: $l10n.language) {
                 ForEach(AppLanguage.allCases) { lang in
-                    Text(lang == .system ? loc("Rendszer") : lang.title).tag(lang)
+                    Text(lang == .system ? loc("System") : lang.title).tag(lang)
                 }
             }
             .pickerStyle(.inline)
 
-            Section(loc("Menüsor és Dock")) {
-                Toggle(loc("Menüsor-ikon megjelenítése"), isOn: $model.showMenuBarItem)
+            Section(loc("Menu Bar and Dock")) {
+                Toggle(loc("Show menu bar icon"), isOn: $model.showMenuBarItem)
                     .accessibilityIdentifier("settings.showMenuBarItem")
-                Toggle(loc("Dock-ikon megjelenítése"), isOn: $model.showDockIcon)
+                Toggle(loc("Show Dock icon"), isOn: $model.showDockIcon)
                     .disabled(!model.showMenuBarItem)
                     .accessibilityIdentifier("settings.showDockIcon")
-                Text(loc("Legalább az egyik látszik, hogy az app mindig elérhető maradjon."))
+                Text(loc("At least one of them stays visible, so the app is always reachable."))
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section(loc("Frissítések")) {
+            Section(loc("Updates")) {
                 HStack {
-                    Toggle(loc("Frissítések automatikus keresése (naponta)"), isOn: $updates.isEnabled)
+                    Toggle(loc("Check for updates automatically (daily)"), isOn: $updates.isEnabled)
                     Spacer()
-                    Button(loc("Keresés most")) { Task { await updates.check(manual: true) } }
+                    Button(loc("Check Now")) { Task { await updates.check(manual: true) } }
                 }
-                Text(loc("Csak a GitHubtól kérdezi le a legfrissebb kiadás számát."))
+                Text(loc("Only asks GitHub for the latest release number."))
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section(loc("Adatvédelem")) {
-                Toggle(loc("Névtelen használati statisztika küldése"), isOn: $stats.isEnabled)
-                Text(loc("Naponta egyszer: app-, macOS- és Transmission-verzió. Nincs azonosító, szervercím vagy torrent-adat."))
+            Section(loc("Privacy")) {
+                Toggle(loc("Send anonymous usage statistics"), isOn: $stats.isEnabled)
+                Text(loc("Once a day: app, macOS and Transmission version. No identifier, server address or torrent data."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -131,9 +131,9 @@ private struct ServersSettingsTab: View {
         VStack(spacing: 0) {
             if model.servers.isEmpty {
                 ContentUnavailableView(
-                    loc("Nincs szerver"),
+                    loc("No server"),
                     systemImage: "server.rack",
-                    description: Text(loc("Adj hozzá egy Transmission szervert a + gombbal."))
+                    description: Text(loc("Add a Transmission server with the + button."))
                 )
             } else {
                 // Custom selection (not List(selection:), which is unreliable here on macOS):
@@ -152,23 +152,23 @@ private struct ServersSettingsTab: View {
             Divider()
             HStack(spacing: 8) {
                 Button { sheet = .add } label: { Image(systemName: "plus") }
-                    .help(loc("Szerver hozzáadása"))
+                    .help(loc("Add server"))
 
                 Button {
                     if let s = selectedServer { model.deleteServer(s); selection = nil }
                 } label: { Image(systemName: "minus") }
                     .disabled(selection == nil)
-                    .help(loc("Kijelölt szerver törlése"))
+                    .help(loc("Delete selected server"))
 
                 Spacer()
 
-                Button(loc("Szerkesztés")) {
+                Button(loc("Edit")) {
                     if let s = selectedServer { sheet = .edit(s) }
                 }
                 .disabled(selection == nil)
                 .accessibilityIdentifier("servers.edit")
 
-                Button(loc("Csatlakozás")) {
+                Button(loc("Connect")) {
                     if let s = selectedServer { model.connect(to: s) }
                 }
                 .disabled(selection == nil)
@@ -194,7 +194,7 @@ private struct ServersSettingsTab: View {
             }
             Spacer()
             if isCurrent {
-                Text(model.isConnected ? loc("Csatlakozva") : loc("Kiválasztva"))
+                Text(model.isConnected ? loc("Connected") : loc("Selected"))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -303,8 +303,8 @@ private struct SpeedSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Sebességlimitek")) {
-                SettingRow(title: "Letöltési limit", description: "Maximális letöltési sebesség. Kikapcsolva korlátlan.") {
+            Section(loc("Speed limits")) {
+                SettingRow(title: "Download limit", description: "Maximum download speed. Unlimited when off.") {
                     HStack {
                         TextField("", value: b.int(\.speedLimitDown) { $0.speedLimitDown = $1 }, format: .number)
                             .frame(width: 70).multilineTextAlignment(.trailing).labelsHidden()
@@ -313,7 +313,7 @@ private struct SpeedSettingsTab: View {
                         Toggle("", isOn: b.bool(\.speedLimitDownEnabled) { $0.speedLimitDownEnabled = $1 }).labelsHidden()
                     }
                 }
-                SettingRow(title: "Feltöltési limit", description: "Maximális feltöltési sebesség. Kikapcsolva korlátlan.") {
+                SettingRow(title: "Upload limit", description: "Maximum upload speed. Unlimited when off.") {
                     HStack {
                         TextField("", value: b.int(\.speedLimitUp) { $0.speedLimitUp = $1 }, format: .number)
                             .frame(width: 70).multilineTextAlignment(.trailing).labelsHidden()
@@ -324,35 +324,35 @@ private struct SpeedSettingsTab: View {
                 }
             }
 
-            Section(loc("Alternatív („turbó”) sebesség")) {
-                SettingRow(title: "Turbó mód aktív", description: "A normál limitek helyett az alábbi alternatív sebességek érvényesek.") {
+            Section(loc("Alternative (\"turbo\") speed")) {
+                SettingRow(title: "Turbo mode on", description: "The alternative speeds below apply instead of the normal limits.") {
                     Toggle("", isOn: b.bool(\.altSpeedEnabled) { $0.altSpeedEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Alt. letöltés", description: "Letöltési sebesség turbó módban.") {
+                SettingRow(title: "Alt. download", description: "Download speed in turbo mode.") {
                     HStack {
                         TextField("", value: b.int(\.altSpeedDown) { $0.altSpeedDown = $1 }, format: .number)
                             .frame(width: 70).multilineTextAlignment(.trailing).labelsHidden()
                         Text("kB/s").foregroundStyle(.secondary)
                     }
                 }
-                SettingRow(title: "Alt. feltöltés", description: "Feltöltési sebesség turbó módban.") {
+                SettingRow(title: "Alt. upload", description: "Upload speed in turbo mode.") {
                     HStack {
                         TextField("", value: b.int(\.altSpeedUp) { $0.altSpeedUp = $1 }, format: .number)
                             .frame(width: 70).multilineTextAlignment(.trailing).labelsHidden()
                         Text("kB/s").foregroundStyle(.secondary)
                     }
                 }
-                SettingRow(title: "Időzített turbó", description: "A turbó mód automatikus be/kikapcsolása a megadott napszakban.") {
+                SettingRow(title: "Scheduled turbo", description: "Automatically toggles turbo mode during the set time of day.") {
                     Toggle("", isOn: b.bool(\.altSpeedTimeEnabled) { $0.altSpeedTimeEnabled = $1 }).labelsHidden()
                 }
                 if model.sessionInfo?.altSpeedTimeEnabled ?? false {
-                    SettingRow(title: "Kezdés", description: "A turbó mód kezdő időpontja (óra:perc).") {
+                    SettingRow(title: "Start (time)", description: "Turbo mode start time (hour:minute).") {
                         TimeField(minutes: b.int(\.altSpeedTimeBegin) { $0.altSpeedTimeBegin = $1 })
                     }
-                    SettingRow(title: "Vége", description: "A turbó mód záró időpontja (óra:perc).") {
+                    SettingRow(title: "End", description: "Turbo mode end time (hour:minute).") {
                         TimeField(minutes: b.int(\.altSpeedTimeEnd) { $0.altSpeedTimeEnd = $1 })
                     }
-                    SettingRow(title: "Napok", description: "Mely napokon lépjen életbe az időzített turbó.") {
+                    SettingRow(title: "Days", description: "Which days the scheduled turbo applies on.") {
                         DaySelector(mask: b.int(\.altSpeedTimeDay, default: 127) { $0.altSpeedTimeDay = $1 })
                     }
                 }
@@ -366,14 +366,14 @@ private struct PeerSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Kliens-limitek")) {
+            Section(loc("Client limits")) {
                 PeerUsageRow(used: model.totalConnectedPeers, limit: model.sessionInfo?.peerLimitGlobal ?? 0)
-                SettingRow(title: "Max. peer összesen", description: "Ennyi kliens (peer) csatlakozhat egyszerre, az összes torrenthez együttvéve.") {
+                SettingRow(title: "Max peers total", description: "This many clients (peers) may connect at once, across all torrents combined.") {
                     Stepper(value: b.int(\.peerLimitGlobal, default: 200) { $0.peerLimitGlobal = $1 }, in: 1...9999, step: 10) {
                         Text("\(model.sessionInfo?.peerLimitGlobal ?? 0)").monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                     }
                 }
-                SettingRow(title: "Max. peer torrentenként", description: "Egy adott torrenthez ennyi kliens csatlakozhat egyszerre.") {
+                SettingRow(title: "Max peers per torrent", description: "This many clients may connect to a given torrent at once.") {
                     Stepper(value: b.int(\.peerLimitPerTorrent, default: 50) { $0.peerLimitPerTorrent = $1 }, in: 1...9999, step: 5) {
                         Text("\(model.sessionInfo?.peerLimitPerTorrent ?? 0)").monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                     }
@@ -381,24 +381,24 @@ private struct PeerSettingsTab: View {
             }
 
             Section(loc("Port")) {
-                SettingRow(title: "Peer port", description: "A bejövő kapcsolatokra figyelt port. Ezt kell átirányítani a routeren.") {
+                SettingRow(title: "Peer port", description: "The port listened on for incoming connections. Forward this on your router.") {
                     TextField("", value: b.int(\.peerPort, default: 51413) { $0.peerPort = $1 }, format: .number)
                         .frame(width: 80).multilineTextAlignment(.trailing).labelsHidden()
                         .disabled(model.sessionInfo?.peerPortRandomOnStart ?? false)
                 }
-                SettingRow(title: "Port teszt", description: "A daemon megkérdezi a Transmission port-ellenőrzőjét, hogy kívülről elérhető-e a peer port.") {
+                SettingRow(title: "Port test", description: "The daemon asks Transmission's port checker whether the peer port is reachable from the internet.") {
                     PortTestControl()
                 }
-                SettingRow(title: "Véletlen port induláskor", description: "A daemon minden indításkor véletlen portot választ (a fenti fix érték helyett).") {
+                SettingRow(title: "Random port on start", description: "The daemon picks a random port on each start (instead of the fixed value above).") {
                     Toggle("", isOn: b.bool(\.peerPortRandomOnStart) { $0.peerPortRandomOnStart = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Port-továbbítás (UPnP/NAT-PMP)", description: "A router automatikus portnyitása. Jobb elérhetőség, ha a router támogatja.") {
+                SettingRow(title: "Port forwarding (UPnP/NAT-PMP)", description: "Automatic port opening on the router. Better reachability if the router supports it.") {
                     Toggle("", isOn: b.bool(\.portForwardingEnabled) { $0.portForwardingEnabled = $1 }).labelsHidden()
                 }
             }
 
-            Section(loc("Titkosítás")) {
-                SettingRow(title: "Peer-titkosítás", description: "Kötelező: csak titkosított kapcsolat. Előnyben részesített: ha lehet, titkosít. Megengedő: elfogad titkosítatlant is.") {
+            Section(loc("Encryption")) {
+                SettingRow(title: "Peer encryption", description: "Required: encrypted only. Preferred: encrypt if possible. Tolerated: accepts unencrypted too.") {
                     Picker("", selection: Binding(
                         get: { model.sessionInfo?.encryptionValue ?? .preferred },
                         set: { v in model.editSession(\.encryption, to: v.rawValue) { $0.encryption = v.rawValue } }
@@ -417,35 +417,35 @@ private struct NetworkSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Peer-felfedezés")) {
-                SettingRow(title: "PEX (Peer Exchange)", description: "Peerek cseréje a már kapcsolódó kliensekkel. Több elérhető peer.") {
+            Section(loc("Peer discovery")) {
+                SettingRow(title: "PEX (Peer Exchange)", description: "Exchange peers with already-connected clients. More available peers.") {
                     Toggle("", isOn: b.bool(\.pexEnabled) { $0.pexEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "DHT", description: "Elosztott hash-tábla: peerek keresése tracker nélkül is.") {
+                SettingRow(title: "DHT", description: "Distributed hash table: find peers even without a tracker.") {
                     Toggle("", isOn: b.bool(\.dhtEnabled) { $0.dhtEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "LPD (helyi felfedezés)", description: "Peerek keresése a helyi hálózaton (LAN).") {
+                SettingRow(title: "LPD (Local Peer Discovery)", description: "Discover peers on the local network (LAN).") {
                     Toggle("", isOn: b.bool(\.lpdEnabled) { $0.lpdEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "µTP", description: "Micro Transport Protocol: forgalomszabályozás, hogy ne fojtsa meg a többi kapcsolatot.") {
+                SettingRow(title: "µTP", description: "Micro Transport Protocol: traffic shaping so it does not choke other connections.") {
                     Toggle("", isOn: b.bool(\.utpEnabled) { $0.utpEnabled = $1 }).labelsHidden()
                 }
             }
 
             Section {
-                SettingRow(title: "Blokklista aktív", description: "Ismert rosszindulatú/nem kívánt IP-tartományok tiltása.") {
+                SettingRow(title: "Blocklist enabled", description: "Block known malicious/unwanted IP ranges.") {
                     Toggle("", isOn: b.bool(\.blocklistEnabled) { $0.blocklistEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Blokklista URL", description: "A letöltendő blokklista címe.") {
+                SettingRow(title: "Blocklist URL", description: "URL of the blocklist to download.") {
                     SessionTextField(path: \.blocklistUrl) { $0.blocklistUrl = $1 }
                         .frame(width: 200).labelsHidden()
                         .disabled(!(model.sessionInfo?.blocklistEnabled ?? false))
                 }
             } header: {
-                Text(loc("Blokklista"))
+                Text(loc("Blocklist"))
             } footer: {
                 if let size = model.sessionInfo?.blocklistSize, size > 0 {
-                    Text("\(size) " + loc("szabály betöltve")).font(.caption).foregroundStyle(.secondary)
+                    Text("\(size) " + loc("rules loaded")).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -457,11 +457,11 @@ private struct QueueSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Letöltési sor")) {
-                SettingRow(title: "Egyszerre letöltők korlátozása", description: "Ha be van kapcsolva, egyszerre csak ennyi torrent tölt aktívan, a többi sorban vár.") {
+            Section(loc("Download queue")) {
+                SettingRow(title: "Limit active downloads", description: "When on, only this many torrents download actively; the rest wait in the queue.") {
                     Toggle("", isOn: b.bool(\.downloadQueueEnabled) { $0.downloadQueueEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Aktív letöltések száma", description: "A letöltési sorban egyszerre aktív torrentek maximuma.") {
+                SettingRow(title: "Active downloads", description: "Maximum torrents active in the download queue at once.") {
                     Stepper(value: b.int(\.downloadQueueSize, default: 5) { $0.downloadQueueSize = $1 }, in: 1...100) {
                         Text("\(model.sessionInfo?.downloadQueueSize ?? 0)").monospacedDigit().frame(minWidth: 32, alignment: .trailing)
                     }
@@ -469,11 +469,11 @@ private struct QueueSettingsTab: View {
                 }
             }
 
-            Section(loc("Seed sor")) {
-                SettingRow(title: "Egyszerre seedelők korlátozása", description: "Ha be van kapcsolva, egyszerre csak ennyi torrent seedel aktívan.") {
+            Section(loc("Seed queue")) {
+                SettingRow(title: "Limit active seeds", description: "When on, only this many torrents seed actively.") {
                     Toggle("", isOn: b.bool(\.seedQueueEnabled) { $0.seedQueueEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Aktív seedelések száma", description: "A seed sorban egyszerre aktív torrentek maximuma.") {
+                SettingRow(title: "Active seeds", description: "Maximum torrents active in the seed queue at once.") {
                     Stepper(value: b.int(\.seedQueueSize, default: 5) { $0.seedQueueSize = $1 }, in: 1...100) {
                         Text("\(model.sessionInfo?.seedQueueSize ?? 0)").monospacedDigit().frame(minWidth: 32, alignment: .trailing)
                     }
@@ -481,13 +481,13 @@ private struct QueueSettingsTab: View {
                 }
             }
 
-            Section(loc("Elakadt torrentek")) {
-                SettingRow(title: "Elakadtnak jelölés", description: "Ha egy torrent a megadott ideig nem forgalmaz, elakadtként kezeli (kikerül az aktív sorból).") {
+            Section(loc("Stalled torrents")) {
+                SettingRow(title: "Mark as stalled", description: "If a torrent has no traffic for the given time, it is treated as stalled (removed from the active queue).") {
                     Toggle("", isOn: b.bool(\.queueStalledEnabled) { $0.queueStalledEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Inaktivitás", description: "Ennyi perc forgalommentesség után számít elakadtnak.") {
+                SettingRow(title: "Inactivity", description: "Counts as stalled after this many minutes without traffic.") {
                     Stepper(value: b.int(\.queueStalledMinutes, default: 30) { $0.queueStalledMinutes = $1 }, in: 1...1440, step: 5) {
-                        Text(String(model.sessionInfo?.queueStalledMinutes ?? 0) + " " + loc("perc")).monospacedDigit().frame(minWidth: 60, alignment: .trailing)
+                        Text(String(model.sessionInfo?.queueStalledMinutes ?? 0) + " " + loc("min")).monospacedDigit().frame(minWidth: 60, alignment: .trailing)
                     }
                     .disabled(!(model.sessionInfo?.queueStalledEnabled ?? false))
                 }
@@ -501,26 +501,26 @@ private struct DownloadSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Mappák")) {
-                SettingRow(title: "Letöltési mappa", description: "A daemon ide menti a kész (és folyamatban lévő) letöltéseket. A daemon gépén értendő útvonal.") {
+            Section(loc("Folders")) {
+                SettingRow(title: "Download folder", description: "The daemon saves finished (and in-progress) downloads here. Path on the daemon's machine.") {
                     SessionTextField(path: \.downloadDir) { $0.downloadDir = $1 }
                         .frame(width: 240).labelsHidden()
                 }
-                SettingRow(title: "Befejezetlenek külön mappában", description: "A folyamatban lévő letöltések egy külön ideiglenes mappába kerülnek, majd készen átmozgatja.") {
+                SettingRow(title: "Incomplete files in a separate folder", description: "In-progress downloads go to a separate temporary folder, then move over when finished.") {
                     Toggle("", isOn: b.bool(\.incompleteDirEnabled) { $0.incompleteDirEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Befejezetlenek mappája", description: "A folyamatban lévő letöltések ideiglenes helye.") {
+                SettingRow(title: "Incomplete folder", description: "Temporary location for in-progress downloads.") {
                     SessionTextField(path: \.incompleteDir) { $0.incompleteDir = $1 }
                         .frame(width: 240).labelsHidden()
                         .disabled(!(model.sessionInfo?.incompleteDirEnabled ?? false))
                 }
             }
 
-            Section(loc("Új torrentek")) {
-                SettingRow(title: "Azonnali indítás hozzáadáskor", description: "A hozzáadott torrentek rögtön elindulnak (nem szüneteltetve kerülnek be).") {
+            Section(loc("New torrents")) {
+                SettingRow(title: "Start immediately when added", description: "Added torrents start right away (they are not added paused).") {
                     Toggle("", isOn: b.bool(\.startAddedTorrents) { $0.startAddedTorrents = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Befejezetlen fájlok „.part” végződése", description: "A még nem kész fájlok neve .part kiterjesztést kap, amíg le nem töltődnek.") {
+                SettingRow(title: "\".part\" suffix for incomplete files", description: "Not-yet-finished files get a .part extension until they download.") {
                     Toggle("", isOn: b.bool(\.renamePartialFiles) { $0.renamePartialFiles = $1 }).labelsHidden()
                 }
             }
@@ -533,24 +533,24 @@ private struct SeedingSettingsTab: View {
     var body: some View {
         let b = SessionBinder(model: model)
         return formStyled {
-            Section(loc("Arány-limit")) {
-                SettingRow(title: "Seedelés arány-limitig", description: "A torrentek automatikus leállítása, ha elérik a megadott feltöltés/letöltés arányt.") {
+            Section(loc("Ratio limit")) {
+                SettingRow(title: "Seed to ratio limit", description: "Automatically stops torrents when they reach the given upload/download ratio.") {
                     Toggle("", isOn: b.bool(\.seedRatioLimited) { $0.seedRatioLimited = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Arány", description: "Cél feltöltési arány (pl. 2,0 = kétszer annyit tölt fel, mint le).") {
+                SettingRow(title: "Ratio", description: "Target upload ratio (e.g. 2.0 = uploads twice as much as downloaded).") {
                     TextField("", value: b.double(\.seedRatioLimit, default: 2) { $0.seedRatioLimit = $1 }, format: .number)
                         .frame(width: 70).multilineTextAlignment(.trailing).labelsHidden()
                         .disabled(!(model.sessionInfo?.seedRatioLimited ?? false))
                 }
             }
 
-            Section(loc("Tétlen seedelés")) {
-                SettingRow(title: "Leállítás tétlenség után", description: "A seedelés automatikus leállítása, ha a megadott ideig nincs aktivitás.") {
+            Section(loc("Idle seeding")) {
+                SettingRow(title: "Stop after idle", description: "Automatically stops seeding if there is no activity for the given time.") {
                     Toggle("", isOn: b.bool(\.idleSeedingLimitEnabled) { $0.idleSeedingLimitEnabled = $1 }).labelsHidden()
                 }
-                SettingRow(title: "Tétlenségi idő", description: "Ennyi perc aktivitásmentesség után leáll a seedelés.") {
+                SettingRow(title: "Idle time", description: "Seeding stops after this many minutes of inactivity.") {
                     Stepper(value: b.int(\.idleSeedingLimit, default: 30) { $0.idleSeedingLimit = $1 }, in: 1...1440, step: 5) {
-                        Text(String(model.sessionInfo?.idleSeedingLimit ?? 0) + " " + loc("perc")).monospacedDigit().frame(minWidth: 60, alignment: .trailing)
+                        Text(String(model.sessionInfo?.idleSeedingLimit ?? 0) + " " + loc("min")).monospacedDigit().frame(minWidth: 60, alignment: .trailing)
                     }
                     .disabled(!(model.sessionInfo?.idleSeedingLimitEnabled ?? false))
                 }
@@ -579,17 +579,17 @@ private struct PeerUsageRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(loc("Jelenleg használatban"))
+                Text(loc("Currently in use"))
                 Spacer()
                 Text("\(used) / \(limit)").monospacedDigit().foregroundStyle(color).bold()
             }
             ProgressView(value: fraction).tint(color)
             if limit > 0, used >= limit {
-                Label(loc("Elérted a globális peer-limitet — ha több kapcsolat kellene, emeld meg lentebb."),
+                Label(loc("You've reached the global peer limit — raise it below if you need more connections."),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.orange)
             } else {
-                Text(loc("Az összes torrenten most csatlakozó kliensek száma a globális limithez képest."))
+                Text(loc("Number of clients currently connected across all torrents, relative to the global limit."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -659,12 +659,12 @@ private struct PortTestControl: View {
             if running {
                 ProgressView().controlSize(.small)
             } else if let result {
-                Label(result ? loc("Nyitva") : loc("Zárva"),
+                Label(result ? loc("Open (port)") : loc("Closed"),
                       systemImage: result ? "checkmark.circle.fill" : "xmark.circle.fill")
                     .foregroundStyle(result ? .green : .red)
                     .accessibilityIdentifier("settings.portTest.result")
             }
-            Button(loc("Tesztelés")) {
+            Button(loc("Test")) {
                 running = true
                 result = nil
                 Task {

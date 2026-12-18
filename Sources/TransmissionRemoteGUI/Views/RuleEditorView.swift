@@ -45,9 +45,9 @@ struct RuleEditorView: View {
         // so `title` may call the @MainActor `loc()`.
         @MainActor var title: String {
             switch self {
-            case .tracker: return loc("tracker-host")
-            case .label: return loc("címke")
-            case .name: return loc("név-minta")
+            case .tracker: return loc("tracker host")
+            case .label: return loc("label")
+            case .name: return loc("name pattern")
             }
         }
     }
@@ -77,13 +77,13 @@ struct RuleEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc("Szabály")).font(.title2.bold())
+            Text(loc("Rule")).font(.title2.bold())
 
-            TextField(loc("Név"), text: $name).textFieldStyle(.roundedBorder)
-            Toggle(loc("Szabály bekapcsolva"), isOn: $enabled)
+            TextField(loc("Name"), text: $name).textFieldStyle(.roundedBorder)
+            Toggle(loc("Rule enabled"), isOn: $enabled)
 
             HStack {
-                Text(loc("Ha a"))
+                Text(loc("If the"))
                 Picker("", selection: $conditionKind) {
                     ForEach(ConditionKind.allCases) { Text($0.title).tag($0) }
                 }
@@ -91,23 +91,23 @@ struct RuleEditorView: View {
                 TextField("", text: $conditionValue).textFieldStyle(.roundedBorder)
             }
 
-            Text(loc("Akkor")).font(.callout).foregroundStyle(.secondary)
+            Text(loc("Then")).font(.callout).foregroundStyle(.secondary)
             Grid(alignment: .leading, verticalSpacing: 6) {
-                actionRow(loc("Seed arány"), isOn: $ratioOn, value: $ratio)
-                actionRow(loc("Leállítás üresjárat után (perc)"), isOn: $idleOn, value: $idle)
-                actionRow(loc("Feltöltési korlát (KB/s)"), isOn: $upOn, value: $up)
-                actionRow(loc("Letöltési korlát (KB/s)"), isOn: $downOn, value: $down)
-                actionRow(loc("Címke hozzáadása"), isOn: $labelsOn, value: $labelsText)
+                actionRow(loc("Seed ratio"), isOn: $ratioOn, value: $ratio)
+                actionRow(loc("Stop after idle (minutes)"), isOn: $idleOn, value: $idle)
+                actionRow(loc("Upload limit (KB/s)"), isOn: $upOn, value: $up)
+                actionRow(loc("Download limit (KB/s)"), isOn: $downOn, value: $down)
+                actionRow(loc("Add label"), isOn: $labelsOn, value: $labelsText)
                 GridRow {
-                    Toggle(loc("Azonnali leállítás"), isOn: $stop).gridCellColumns(2)
+                    Toggle(loc("Stop immediately"), isOn: $stop).gridCellColumns(2)
                 }
             }
 
             HStack {
-                Button(loc("Mit változtatna?")) {
+                Button(loc("What would change?")) {
                     Task {
                         // Preview an *enabled* copy. `RuleEngine.plan` filters to enabled
-                        // rules, so previewing `built` while the "Szabály bekapcsolva"
+                        // rules, so previewing `built` while the "Rule enabled"
                         // toggle is off returns an empty plan and the sheet says "nothing
                         // would change" — for the wrong reason. The question this button
                         // answers is "what would this rule do", not "is it switched on
@@ -122,8 +122,8 @@ struct RuleEditorView: View {
                     }
                 }
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(loc("Mentés")) { onSave(built); dismiss() }
+                Button(loc("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(loc("Save")) { onSave(built); dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!isValid)
             }
@@ -146,7 +146,7 @@ struct RuleEditorView: View {
 
     /// Whether every *enabled* field actually parses. Mirrors `MoveTorrentView`'s
     /// `sanitized`-gates-the-primary-button pattern: a ticked checkbox whose field
-    /// fails to parse must block Mentés, not silently become "no action" — the user
+    /// fails to parse must block Save, not silently become "no action" — the user
     /// believes they set a limit, and the saved rule would otherwise do nothing for it.
     private var isValid: Bool {
         guard !conditionValue.trimmingCharacters(in: .whitespaces).isEmpty else { return false }

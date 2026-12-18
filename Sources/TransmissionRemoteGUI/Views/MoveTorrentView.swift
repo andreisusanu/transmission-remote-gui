@@ -30,19 +30,19 @@ struct MoveTorrentView: View {
     private var subtitle: String {
         torrents.count == 1
             ? torrents[0].displayName
-            : "\(torrents.count) " + loc("kijelölt torrent")
+            : "\(torrents.count) " + loc("selected torrents")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc("Torrent áthelyezése")).font(.title2.bold())
+            Text(loc("Move torrent")).font(.title2.bold())
             Text(subtitle)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(loc("Célmappa a szerveren (abszolút útvonal)")).font(.callout).foregroundStyle(.secondary)
+                Text(loc("Target folder on the server (absolute path)")).font(.callout).foregroundStyle(.secondary)
                 HStack(spacing: 6) {
                     TextField("/mnt/data/…", text: $location)
                         .textFieldStyle(.roundedBorder)
@@ -52,10 +52,10 @@ struct MoveTorrentView: View {
                 }
             }
 
-            Toggle(loc("Fájlok átmozgatása"), isOn: $moveData)
+            Toggle(loc("Move the files"), isOn: $moveData)
             Text(moveData
-                 ? loc("A daemon átmozgatja a fájlokat az új helyre.")
-                 : loc("Csak a nyilvántartott hely változik — a fájloknak már ott kell lenniük."))
+                 ? loc("The daemon moves the files to the new location.")
+                 : loc("Only the recorded location changes — the files must already be there."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -64,10 +64,10 @@ struct MoveTorrentView: View {
 
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }
+                Button(loc("Cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("move.cancel")
-                Button(loc("Áthelyezés")) {
+                Button(loc("Move")) {
                     guard let sanitized else { return }
                     onSubmit(sanitized, moveData)
                     dismiss()

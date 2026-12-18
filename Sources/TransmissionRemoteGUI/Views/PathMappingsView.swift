@@ -24,27 +24,27 @@ struct PathMappingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc("A távoli mappák letöltési célként is választhatók. A Finder-megjelenítéshez előbb csatold a megosztásokat."))
+            Text(loc("Remote folders are also offered as download destinations. Mount shares first to use Show in Finder."))
                 .font(.callout).foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach($rows) { $row in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(loc("Távoli mappa")).frame(width: 88, alignment: .leading)
-                                TextField(loc("Távoli mappa"), text: $row.remotePath)
+                                Text(loc("Remote folder")).frame(width: 88, alignment: .leading)
+                                TextField(loc("Remote folder"), text: $row.remotePath)
                                     .accessibilityIdentifier("mapping.remote." + row.id.uuidString)
                                 Button {
                                     rows.removeAll { $0.id == row.id }
                                 } label: { Image(systemName: "minus.circle") }
-                                    .help(loc("Hozzárendelés eltávolítása"))
-                                    .accessibilityLabel(loc("Hozzárendelés eltávolítása"))
+                                    .help(loc("Remove Mapping"))
+                                    .accessibilityLabel(loc("Remove Mapping"))
                             }
                             HStack {
-                                Text(loc("Helyi mappa")).frame(width: 88, alignment: .leading)
-                                TextField(loc("Helyi mappa"), text: $row.localPath)
+                                Text(loc("Local folder")).frame(width: 88, alignment: .leading)
+                                TextField(loc("Local folder"), text: $row.localPath)
                                     .accessibilityIdentifier("mapping.local." + row.id.uuidString)
-                                Button(loc("Tallózás…")) { chooseFolder(for: row.id) }
+                                Button(loc("Browse…")) { chooseFolder(for: row.id) }
                             }
                         }
                         .textFieldStyle(.roundedBorder)
@@ -53,8 +53,8 @@ struct PathMappingsView: View {
                 }
             }
             HStack {
-                Button(loc("Új hozzárendelés")) { rows.append(PathMappingDraft()) }
-                Button(loc("Beillesztés…")) {
+                Button(loc("Add Mapping")) { rows.append(PathMappingDraft()) }
+                Button(loc("Paste Mappings…")) {
                     importText = NSPasteboard.general.string(forType: .string) ?? ""
                     importError = nil
                     showImport = true
@@ -67,15 +67,15 @@ struct PathMappingsView: View {
         .padding(12)
         .sheet(isPresented: $showImport) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc("Távoli útvonal=helyi útvonal, soronként egy."))
+                Text(loc("Remote path=local path, one mapping per line."))
                 TextEditor(text: $importText).font(.body.monospaced())
                     .accessibilityIdentifier("mapping.import")
                     .frame(minHeight: 180)
                 if let importError { Text(importError).foregroundStyle(.red) }
                 HStack {
                     Spacer()
-                    Button(loc("Mégse")) { showImport = false }.keyboardShortcut(.cancelAction)
-                    Button(loc("Importálás")) { importMappings() }.keyboardShortcut(.defaultAction)
+                    Button(loc("Cancel")) { showImport = false }.keyboardShortcut(.cancelAction)
+                    Button(loc("Import")) { importMappings() }.keyboardShortcut(.defaultAction)
                 }
             }
             .padding(20).frame(width: 520, height: 300)

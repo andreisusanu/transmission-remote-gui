@@ -25,23 +25,23 @@ struct RulesView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(loc("Szabályok")).font(.title2.bold())
+                Text(loc("Rules")).font(.title2.bold())
                 Spacer()
-                Toggle(loc("Bekapcsolva"), isOn: $store.enabled)
+                Toggle(loc("Enabled"), isOn: $store.enabled)
                     .toggleStyle(.switch)
             }
 
-            Text(loc("Az első illeszkedő szabály érvényesül, ezért a sorrend számít."))
+            Text(loc("The first matching rule wins, so the order matters."))
                 .font(.caption).foregroundStyle(.secondary)
 
             // The master switch is off by default (`RuleStore.enabled` reads an absent
-            // UserDefaults key as false), while both "Futtatás most…" and the post-save
+            // UserDefaults key as false), while both "Run now…" and the post-save
             // retroactive offer work regardless of it. So the realistic first run is:
             // create a rule, accept the offer, watch it work — and then nothing ever runs
             // for a newly added torrent, with no explanation anywhere. Say so instead of
             // flipping the default: a silent engine is safer than a surprising one.
             if !store.enabled && !store.rules.isEmpty {
-                Text(loc("A szabálymotor ki van kapcsolva — új torrentekre nem fut le."))
+                Text(loc("The rule engine is switched off — it will not run for newly added torrents."))
                     .font(.caption).foregroundStyle(.orange)
             }
 
@@ -59,14 +59,14 @@ struct RulesView: View {
             .frame(minHeight: 220)
 
             HStack {
-                Button(loc("Új szabály")) {
-                    editing = TorrentRule(name: loc("Új szabály"),
+                Button(loc("New rule")) {
+                    editing = TorrentRule(name: loc("New rule"),
                                           condition: .trackerHost(""),
                                           actions: RuleActions())
                 }
-                Button(loc("Szerkesztés")) { editing = selected }
+                Button(loc("Edit")) { editing = selected }
                     .disabled(selected == nil)
-                Button(loc("Törlés"), role: .destructive) {
+                Button(loc("Delete"), role: .destructive) {
                     store.rules.removeAll { $0.id == selection }
                     selection = nil
                 }
@@ -74,12 +74,12 @@ struct RulesView: View {
                 // Order decides which rule wins. Drag & drop alone is invisible to keyboard
                 // and VoiceOver users, so the order can also be changed with buttons.
                 Button { moveSelected(by: -1) } label: { Image(systemName: "chevron.up") }
-                    .help(loc("Feljebb"))
-                    .accessibilityLabel(loc("Feljebb"))
+                    .help(loc("Move up"))
+                    .accessibilityLabel(loc("Move up"))
                     .disabled(!canMoveSelected(by: -1))
                 Button { moveSelected(by: 1) } label: { Image(systemName: "chevron.down") }
-                    .help(loc("Lejjebb"))
-                    .accessibilityLabel(loc("Lejjebb"))
+                    .help(loc("Move down"))
+                    .accessibilityLabel(loc("Move down"))
                     .disabled(!canMoveSelected(by: 1))
                 Spacer()
                 // Gated on an *enabled* rule existing, not merely on the list being
@@ -87,7 +87,7 @@ struct RulesView: View {
                 // of them off costs a full-library `ruleInputs` fetch and then reports
                 // "nothing would change" — the same false negative, for a reason the
                 // button being live actively hides.
-                Button(loc("Futtatás most…")) { Task { await runNow(store.rules) } }
+                Button(loc("Run now…")) { Task { await runNow(store.rules) } }
                     .disabled(running || !store.rules.contains(where: \.enabled))
             }
 
@@ -95,7 +95,7 @@ struct RulesView: View {
                 Text(summary(last)).font(.caption).foregroundStyle(.secondary)
             }
 
-            HStack { Spacer(); Button(loc("Kész")) { dismiss() }.keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(loc("Done")) { dismiss() }.keyboardShortcut(.defaultAction) }
         }
         .padding(20)
         .frame(width: 620, height: 480)
@@ -109,7 +109,7 @@ struct RulesView: View {
                 // The engine classifies each torrent once and never re-evaluates it, so a
                 // rule saved after the library is already classified would otherwise match
                 // nothing — the user would see it silently do nothing. Offer the same
-                // preview-then-apply flow "Futtatás most…" uses, scoped to just this rule,
+                // preview-then-apply flow "Run now…" uses, scoped to just this rule,
                 // so the user can see and apply its effect on the existing library right
                 // away. Declining (Cancel in the preview) is harmless: the rule stays saved
                 // and still applies to newly added torrents from then on.
@@ -157,7 +157,7 @@ struct RulesView: View {
     }
 
     /// Offers to run a just-saved rule against the existing library. Reuses the exact
-    /// same preview-then-apply flow as "Futtatás most…" (the same `preview` sheet), just
+    /// same preview-then-apply flow as "Run now…" (the same `preview` sheet), just
     /// scoped to the one rule that was saved, and always forced — same reasoning as
     /// `runNow`: reaching torrents an earlier pass already classified is the whole point.
     private func offerRetroactiveRun(for rule: TorrentRule) async {
@@ -168,7 +168,7 @@ struct RulesView: View {
 
     private func summary(_ run: RunSummary) -> String {
         let when = RulesView.formatter.string(from: run.date)
-        return "\(loc("Utolsó futás")): \(when) — \(run.applied) \(loc("alkalmazva")), \(run.failed) \(loc("sikertelen"))"
+        return "\(loc("Last run")): \(when) — \(run.applied) \(loc("applied")), \(run.failed) \(loc("failed"))"
     }
 
     private static let formatter: DateFormatter = {
@@ -210,21 +210,21 @@ enum RuleSummary {
     static func condition(_ c: RuleCondition) -> String {
         switch c {
         case .trackerHost(let v): return "\(loc("tracker")) = \(v)"
-        case .label(let v): return "\(loc("címke")) = \(v)"
-        case .namePattern(let v): return "\(loc("név")) ~ \(v)"
+        case .label(let v): return "\(loc("label")) = \(v)"
+        case .namePattern(let v): return "\(loc("name")) ~ \(v)"
         }
     }
 
     static func actions(_ a: RuleActions) -> String {
         var parts: [String] = []
-        if let r = a.seedRatio { parts.append("\(loc("arány")) \(r)") }
-        // "m" for minutes, not the Hungarian "p" (perc): a language-independent
+        if let r = a.seedRatio { parts.append("\(loc("ratio")) \(r)") }
+        // "m" for minutes, not a translated unit: a language-independent
         // abbreviation, same convention as Format.eta's d/h/m/s.
-        if let i = a.seedIdleMinutes { parts.append("\(loc("üresjárat")) \(i)m") }
+        if let i = a.seedIdleMinutes { parts.append("\(loc("idle")) \(i)m") }
         if let u = a.uploadLimitKBps { parts.append("↑ \(u)") }
         if let d = a.downloadLimitKBps { parts.append("↓ \(d)") }
         if !a.addLabels.isEmpty { parts.append("+\(a.addLabels.joined(separator: ","))") }
-        if a.stop { parts.append(loc("leállítás")) }
-        return parts.isEmpty ? loc("nincs akció") : parts.joined(separator: " · ")
+        if a.stop { parts.append(loc("stop")) }
+        return parts.isEmpty ? loc("no action") : parts.joined(separator: " · ")
     }
 }

@@ -144,9 +144,9 @@ final class AppModel {
     private var completedIDs: Set<Int> = []
     private var completedSeeded = false
 
-    /// Egy sebesség-minta a grafikonhoz (bájt/mp).
+    /// One speed sample for the graph (bytes/s).
     struct SpeedSample: Sendable { let down: Int; let up: Int }
-    /// A le/fel sebesség utolsó mintái (a sidebar mini-grafikonhoz és a Statisztika panelhez).
+    /// The latest down/up speed samples (for the sidebar mini graph and the Statistics panel).
     private(set) var speedHistory: [SpeedSample] = []
     private static let speedHistoryLimit = 120
 
@@ -157,7 +157,7 @@ final class AppModel {
         }
     }
 
-    /// Összesített le/feltöltés a jelenlegi torrentekre (bájt).
+    /// Total download/upload of the current torrents (bytes).
     var totalDownloaded: Int { torrents.reduce(0) { $0 + ($1.downloadedEver ?? 0) } }
     var totalUploaded: Int { torrents.reduce(0) { $0 + ($1.uploadedEver ?? 0) } }
     var activeTorrentCount: Int { torrents.reduce(0) { $0 + ($1.isActive ? 1 : 0) } }
@@ -185,9 +185,9 @@ final class AppModel {
     /// current version matters: the user needs to know what they have, not only what
     /// the feature needs.
     var daemonVersion: String {
-        guard let v = sessionInfo?.version else { return loc("ismeretlen") }
+        guard let v = sessionInfo?.version else { return loc("unknown") }
         let stripped = versionNumberPrefix(v)
-        return stripped.isEmpty ? loc("ismeretlen") : stripped
+        return stripped.isEmpty ? loc("unknown") : stripped
     }
 
     /// `NSApp.appearance = nil` hands the choice back to macOS. `preferredColorScheme(nil)`
@@ -531,10 +531,10 @@ final class AppModel {
         let groups = Dictionary(grouping: Set(urls)) { $0.deletingLastPathComponent().standardizedFileURL.path }
         if groups.count > Self.revealFolderConfirmLimit {
             let alert = NSAlert()
-            alert.messageText = String(format: loc("%d Finder-ablak nyílik meg."), groups.count)
-            alert.informativeText = loc("A kijelölt torrentek ennyi különböző mappában vannak.")
-            alert.addButton(withTitle: loc("Megnyitás"))
-            alert.addButton(withTitle: loc("Mégse"))
+            alert.messageText = String(format: loc("%d Finder windows will open."), groups.count)
+            alert.informativeText = loc("The selected torrents are in that many different folders.")
+            alert.addButton(withTitle: loc("Open"))
+            alert.addButton(withTitle: loc("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         for folder in groups.keys.sorted() {
@@ -597,7 +597,7 @@ final class AppModel {
     /// Only one tracker edit per torrent at a time; a switched server cannot receive an old edit.
     func editTracker(_ edit: TrackerEdit, torrentID: Int, serverID: UUID?) async throws {
         guard selectedServerID == serverID else { throw CancellationError() }
-        guard let client else { throw RPCError.transport(loc("Nincs kapcsolat")) }
+        guard let client else { throw RPCError.transport(loc("Not connected")) }
         guard !trackerEditsInFlight.contains(torrentID) else { return }
         trackerEditsInFlight.insert(torrentID)
         defer {
@@ -611,7 +611,7 @@ final class AppModel {
         await refresh()
     }
 
-    // MARK: - Szabályok
+    // MARK: - Rules
 
     /// Plans without applying anything — the dry run behind the editor preview and the
     /// manual "run now".
@@ -724,7 +724,7 @@ final class AppModel {
     private static let backgroundPassLimit = 200
     /// How long to stay quiet after a background pass threw. Generous on purpose: the
     /// failure mode this guards against is a daemon that keeps timing out, which will not
-    /// recover within a poll interval, and "Futtatás most…" stays available throughout.
+    /// recover within a poll interval, and "Run now…" stays available throughout.
     private static let rulesBackoff: TimeInterval = 300
 
     // MARK: - Actions
@@ -825,7 +825,7 @@ final class AppModel {
 
     /// The batch property editor's current values for the given torrents.
     func loadProperties(ids: RPCIds) async throws -> [TorrentProperties] {
-        guard let client else { throw RPCError.transport(loc("Nincs kapcsolat")) }
+        guard let client else { throw RPCError.transport(loc("Not connected")) }
         return try await client.torrentProperties(ids: ids)
     }
 
@@ -895,7 +895,7 @@ final class AppModel {
         if connection != .connecting { autoConnectIfNeeded() }
         if selectedServer == nil || client == nil || connection != .connecting {
             // No server, or the last attempt failed: without this the open would look ignored.
-            actionError = loc("Nincs kapcsolat a szerverrel — a megnyitott torrentek a csatlakozás után kerülnek fel.")
+            actionError = loc("Not connected to the server — the opened torrents will be added once it connects.")
         }
     }
 

@@ -27,8 +27,8 @@ struct DownloadDirControls: View {
             }
             .buttonStyle(.borderless)
             .disabled(!canFavorite)
-            .help(isFavorite ? loc("Eltávolítás a kedvencek közül") : loc("Hozzáadás a kedvencekhez"))
-            .accessibilityLabel(isFavorite ? loc("Eltávolítás a kedvencek közül") : loc("Hozzáadás a kedvencekhez"))
+            .help(isFavorite ? loc("Remove from Favorites") : loc("Add to Favorites"))
+            .accessibilityLabel(isFavorite ? loc("Remove from Favorites") : loc("Add to Favorites"))
             .accessibilityIdentifier("\(idPrefix).downloadDir.favorite")
 
             menu
@@ -36,12 +36,12 @@ struct DownloadDirControls: View {
             if !mappings.isEmpty {
                 Button { pickFolder() } label: { Image(systemName: "folder") }
                     .buttonStyle(.borderless)
-                    .help(loc("Mappa kiválasztása a csatolt megosztáson"))
-                    .accessibilityLabel(loc("Mappa kiválasztása a csatolt megosztáson"))
+                    .help(loc("Choose a folder on the mounted share"))
+                    .accessibilityLabel(loc("Choose a folder on the mounted share"))
                     .accessibilityIdentifier("\(idPrefix).downloadDir.browse")
             }
         }
-        .alert(loc("Ez a mappa nincs a szerver útvonal-hozzárendelései között."),
+        .alert(loc("This folder is not covered by the server's path mappings."),
                isPresented: Binding(get: { pickError != nil }, set: { if !$0 { pickError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -53,18 +53,18 @@ struct DownloadDirControls: View {
         let dirs = model.downloadDirs
         return Menu {
             if let defaultDir = model.defaultDownloadDir {
-                Button(loc("Alapértelmezett mappa") + ": " + defaultDir) { path = defaultDir }
+                Button(loc("Default folder") + ": " + defaultDir) { path = defaultDir }
                     .accessibilityIdentifier("\(idPrefix).downloadDir.default")
             }
             if !dirs.favorites.isEmpty {
-                Section(loc("Kedvencek")) {
+                Section(loc("Favorites")) {
                     ForEach(dirs.favorites, id: \.self) { dir in
                         Button(dir) { path = dir }
                     }
                 }
             }
             if !dirs.recent.isEmpty {
-                Section(loc("Legutóbb használt")) {
+                Section(loc("Recently used")) {
                     ForEach(dirs.recent, id: \.self) { dir in
                         Button(dir) { path = dir }
                     }
@@ -72,27 +72,27 @@ struct DownloadDirControls: View {
             }
             Divider()
             if isFavorite {
-                Button(loc("Eltávolítás a kedvencek közül")) { model.removeFavoriteDownloadDir(path) }
+                Button(loc("Remove from Favorites")) { model.removeFavoriteDownloadDir(path) }
             } else {
-                Button(loc("Hozzáadás a kedvencekhez")) { model.addFavoriteDownloadDir(path) }
+                Button(loc("Add to Favorites")) { model.addFavoriteDownloadDir(path) }
                     .disabled(!canFavorite)
             }
             if !dirs.favorites.isEmpty {
-                Menu(loc("Kedvenc eltávolítása")) {
+                Menu(loc("Remove Favorite")) {
                     ForEach(dirs.favorites, id: \.self) { dir in
                         Button(dir) { model.removeFavoriteDownloadDir(dir) }
                     }
                 }
             }
-            Button(loc("Előzmények törlése")) { model.clearRecentDownloadDirs() }
+            Button(loc("Clear History")) { model.clearRecentDownloadDirs() }
                 .disabled(dirs.recent.isEmpty)
         } label: {
             Image(systemName: "folder.badge.gearshape")
         }
         .menuIndicator(.visible)
         .fixedSize()
-        .help(loc("Kedvenc és legutóbbi mappák"))
-        .accessibilityLabel(loc("Kedvenc és legutóbbi mappák"))
+        .help(loc("Favorite and recent folders"))
+        .accessibilityLabel(loc("Favorite and recent folders"))
         .accessibilityIdentifier("\(idPrefix).downloadDir.menu")
     }
 
@@ -103,7 +103,7 @@ struct DownloadDirControls: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = loc("Kiválasztás")
+        panel.prompt = loc("Choose")
         if let current = try? PathMapping.resolve(path, using: mappings) {
             panel.directoryURL = current.url
         } else if let first = mappings.first {

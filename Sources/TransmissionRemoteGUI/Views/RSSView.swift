@@ -15,19 +15,19 @@ struct RSSView: View {
         @Bindable var rss = model.rss
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(loc("RSS auto-letöltő")).font(.title2.bold())
+                Text(loc("RSS auto-downloader")).font(.title2.bold())
                 Spacer()
-                Button(loc("Kész")) { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(loc("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
 
-            Toggle(loc("Automatikus letöltés bekapcsolása"), isOn: $rss.enabled)
+            Toggle(loc("Enable automatic downloading"), isOn: $rss.enabled)
                 .toggleStyle(.switch)
 
             // MARK: Feeds
-            GroupBox(loc("Hírcsatornák (feed-ek)")) {
+            GroupBox(loc("Feeds")) {
                 VStack(alignment: .leading, spacing: 6) {
                     if rss.feeds.isEmpty {
-                        Text(loc("Nincs feed. Adj hozzá egyet lentebb.")).foregroundStyle(.secondary).font(.callout)
+                        Text(loc("No feeds. Add one below.")).foregroundStyle(.secondary).font(.callout)
                     }
                     ForEach($rss.feeds) { $feed in
                         HStack {
@@ -44,9 +44,9 @@ struct RSSView: View {
                     }
                     Divider()
                     HStack {
-                        TextField(loc("Név"), text: $newFeedName).frame(width: 120)
+                        TextField(loc("Name"), text: $newFeedName).frame(width: 120)
                         TextField(loc("Feed URL"), text: $newFeedURL)
-                        Button(loc("Hozzáad")) {
+                        Button(loc("Add (button)")) {
                             let n = newFeedName.trimmingCharacters(in: .whitespaces)
                             let u = newFeedURL.trimmingCharacters(in: .whitespaces)
                             guard !u.isEmpty else { return }
@@ -58,9 +58,9 @@ struct RSSView: View {
             }
 
             // MARK: Rules
-            GroupBox(loc("Szabályok (cím-szűrő)")) {
+            GroupBox(loc("Rules (title filter)")) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(loc("Ha egy tétel címe illik egy aktív szabályra, automatikusan letöltődik. Szöveg = tartalmazás; /minta/ = regex.")).font(.caption).foregroundStyle(.secondary)
+                    Text(loc("If an item's title matches an active rule, it's downloaded automatically. Plain text = contains; /pattern/ = regex.")).font(.caption).foregroundStyle(.secondary)
                     ForEach($rss.rules) { $rule in
                         HStack {
                             Toggle("", isOn: $rule.enabled).labelsHidden()
@@ -73,8 +73,8 @@ struct RSSView: View {
                     }
                     Divider()
                     HStack {
-                        TextField(loc("Új szabály (pl. 1080p vagy /S0[12]E../)"), text: $newRule)
-                        Button(loc("Hozzáad")) {
+                        TextField(loc("New rule (e.g. 1080p or /S0[12]E../)"), text: $newRule)
+                        Button(loc("Add (button)")) {
                             let p = newRule.trimmingCharacters(in: .whitespaces)
                             guard !p.isEmpty else { return }
                             rss.rules.append(RSSRule(pattern: p))
@@ -85,10 +85,10 @@ struct RSSView: View {
             }
 
             HStack {
-                Button(loc("Frissítés most")) { Task { await model.rssPoll() } }
+                Button(loc("Check now")) { Task { await model.rssPoll() } }
                     .disabled(!model.isConnected || !rss.enabled)
                 Spacer()
-                Text(loc("Ellenőrzés 15 percenként")).font(.caption).foregroundStyle(.secondary)
+                Text(loc("Checks every 15 minutes")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(20)

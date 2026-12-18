@@ -14,19 +14,19 @@ public enum RPCError: Error, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Érvénytelen szerver URL."
+            return "Invalid server URL."
         case .transport(let message):
-            return "Hálózati hiba: \(message)"
+            return "Network error: \(message)"
         case .http(let code):
-            return "HTTP hiba: \(code)"
+            return "HTTP error: \(code)"
         case .unauthorized:
-            return "Hibás felhasználónév vagy jelszó."
+            return "Wrong username or password."
         case .rpcFailure(let message):
-            return "A daemon hibát adott: \(message)"
+            return "The daemon returned an error: \(message)"
         case .decoding(let message):
-            return "Feldolgozási hiba: \(message)"
+            return "Processing error: \(message)"
         case .missingSessionID:
-            return "Nem sikerült megszerezni a session azonosítót."
+            return "Could not obtain a session id from the daemon."
         }
     }
 }

@@ -709,7 +709,7 @@ await t.test("sanitizedName rejects the unchanged name") {
 }
 
 await t.test("sanitizedName keeps accented and non-ASCII names") {
-    try t.expectEqual(TorrentRowMenu.sanitizedName("Árvíztűrő tükörfúrógép"), "Árvíztűrő tükörfúrógép")
+    try t.expectEqual(TorrentRowMenu.sanitizedName("Crème brûlée à la Zoë"), "Crème brûlée à la Zoë")
     try t.expectEqual(TorrentRowMenu.sanitizedName(" 日本語 🎬 "), "日本語 🎬")
 }
 
@@ -767,31 +767,31 @@ await t.test("Confirmation queue takes one torrent at a time and leaves the rest
     try t.expectEqual(q.popFirst(), nil)
 }
 
-print("\nTracker + rule-mezők dekódolása")
+print("\nDecoding trackers and rule fields")
 
-await t.test("Tracker matchHosts a sitename-et ÉS az announce hostot is kínálja (4.0+)") {
+await t.test("Tracker matchHosts offers both the sitename and the announce host (4.0+)") {
     let json = #"{"id":0,"announce":"http://tracker.example.org:6969/announce","sitename":"example","tier":0}"#
     let tr = try JSONDecoder().decode(Tracker.self, from: Data(json.utf8))
     try t.expectEqual(tr.matchHosts, ["example", "tracker.example.org"])
 }
 
-await t.test("Tracker matchHosts az announce hostjából származtat, ha nincs sitename (3.x)") {
+await t.test("Tracker matchHosts derives from the announce host without a sitename (3.x)") {
     let json = #"{"id":0,"announce":"http://tracker.example.org:6969/announce","tier":0}"#
     let tr = try JSONDecoder().decode(Tracker.self, from: Data(json.utf8))
     try t.expectEqual(tr.matchHosts, ["tracker.example.org"])
 }
 
-await t.test("Tracker matchHosts üres, ha az announce értelmezhetetlen és nincs sitename") {
-    let tr = try JSONDecoder().decode(Tracker.self, from: Data(#"{"announce":"nem-url"}"#.utf8))
-    try t.expect(tr.matchHosts.isEmpty, "hosztolhatatlan announce, sitename nélkül -> üres")
+await t.test("Tracker matchHosts is empty for an unparsable announce without a sitename") {
+    let tr = try JSONDecoder().decode(Tracker.self, from: Data(#"{"announce":"not-a-url"}"#.utf8))
+    try t.expect(tr.matchHosts.isEmpty, "announce without a host, no sitename -> empty")
 }
 
-await t.test("Tracker matchHosts a sitename-et akkor is adja, ha az announce értelmezhetetlen") {
-    let tr = try JSONDecoder().decode(Tracker.self, from: Data(#"{"announce":"nem-url","sitename":"example"}"#.utf8))
+await t.test("Tracker matchHosts still offers the sitename when the announce is unparsable") {
+    let tr = try JSONDecoder().decode(Tracker.self, from: Data(#"{"announce":"not-a-url","sitename":"example"}"#.utf8))
     try t.expectEqual(tr.matchHosts, ["example"])
 }
 
-await t.test("Torrent dekódolja a trackers tömböt és a seed-limit mezőket") {
+await t.test("Torrent decodes the trackers array and the seed-limit fields") {
     let json = #"{"id":1,"trackers":[{"announce":"http://a.org/announce"}],"seedRatioLimit":2.5,"seedRatioMode":1,"seedIdleLimit":30,"seedIdleMode":1}"#
     let tor = try JSONDecoder().decode(Torrent.self, from: Data(json.utf8))
     try t.expectEqual(tor.trackers?.count, 1)
@@ -801,7 +801,7 @@ await t.test("Torrent dekódolja a trackers tömböt és a seed-limit mezőket")
     try t.expectEqual(tor.seedIdleMode, 1)
 }
 
-await t.test("torrent-set kiküldi a seed ratio/idle párokat a helyes kulcsokkal") {
+await t.test("torrent-set sends the seed ratio/idle pairs under the right keys") {
     MockURLProtocol.reset()
     MockURLProtocol.handler = { _, _ in (200, [:], #"{"result":"success","arguments":{},"tag":0}"#.data(using: .utf8)!) }
     var args = TorrentSetArgs(ids: .ids([.id(1)]))
@@ -819,132 +819,132 @@ await t.test("torrent-set kiküldi a seed ratio/idle párokat a helyes kulcsokka
     try t.expectEqual(a["seedIdleMode"] as? Int, 1)
 }
 
-await t.test("ruleInputs tartalmaz minden mezőt, amit az összehasonlításhoz olvasunk") {
+await t.test("ruleInputs contains every field read for the comparison") {
     for field in ["id", "hashString", "name", "status", "labels", "trackers",
                   "seedRatioLimit", "seedRatioMode", "seedIdleLimit", "seedIdleMode",
                   "uploadLimit", "uploadLimited", "downloadLimit", "downloadLimited"] {
-        try t.expect(TorrentFields.ruleInputs.contains(field), "\(field) hiányzik a ruleInputs-ból")
+        try t.expect(TorrentFields.ruleInputs.contains(field), "\(field) is missing from ruleInputs")
     }
 }
 
-print("\nSzabály-feltételek illesztése")
+print("\nMatching rule conditions")
 
-await t.test("textMatches: részszöveg, kis/nagybetű-független") {
-    try t.expect(RuleMatcher.textMatches("Ubuntu 24.04 LTS", pattern: "ubuntu"), "részszöveg")
-    try t.expect(!RuleMatcher.textMatches("Ubuntu", pattern: "debian"), "nem illeszkedő")
+await t.test("textMatches: substring, case-insensitive") {
+    try t.expect(RuleMatcher.textMatches("Ubuntu 24.04 LTS", pattern: "ubuntu"), "substring")
+    try t.expect(!RuleMatcher.textMatches("Ubuntu", pattern: "debian"), "no match")
 }
 
-await t.test("textMatches: /regex/ alak") {
+await t.test("textMatches: /regex/ form") {
     try t.expect(RuleMatcher.textMatches("Show.S01E05.1080p", pattern: "/S\\d+E\\d+/"), "regex")
-    try t.expect(!RuleMatcher.textMatches("Film.2024", pattern: "/S\\d+E\\d+/"), "nem illeszkedő regex")
+    try t.expect(!RuleMatcher.textMatches("Film.2024", pattern: "/S\\d+E\\d+/"), "regex without a match")
 }
 
-await t.test("textMatches: hibás regex nem omlik össze, csak nem illeszkedik") {
-    try t.expect(!RuleMatcher.textMatches("bármi", pattern: "/[/"), "hibás regex -> false")
+await t.test("textMatches: an invalid regex does not crash, it just never matches") {
+    try t.expect(!RuleMatcher.textMatches("anything", pattern: "/[/"), "invalid regex -> false")
 }
 
-await t.test("textMatches: üres minta soha nem illeszkedik") {
-    try t.expect(!RuleMatcher.textMatches("bármi", pattern: "   "), "üres minta -> false")
+await t.test("textMatches: an empty pattern never matches") {
+    try t.expect(!RuleMatcher.textMatches("anything", pattern: "   "), "empty pattern -> false")
 }
 
-await t.test("trackerHost részszövegre illeszt, hogy az x.org fogja a tracker.x.org-ot is") {
+await t.test("trackerHost matches substrings, so x.org also covers tracker.x.org") {
     let tor = Torrent(id: 1)
-    try t.expect(RuleMatcher.matches(.trackerHost("x.org"), torrent: tor, trackerHosts: ["tracker.x.org"]), "részszöveg")
-    try t.expect(RuleMatcher.matches(.trackerHost("X.ORG"), torrent: tor, trackerHosts: ["tracker.x.org"]), "kis/nagybetű")
-    try t.expect(!RuleMatcher.matches(.trackerHost("y.org"), torrent: tor, trackerHosts: ["tracker.x.org"]), "más tracker")
+    try t.expect(RuleMatcher.matches(.trackerHost("x.org"), torrent: tor, trackerHosts: ["tracker.x.org"]), "substring")
+    try t.expect(RuleMatcher.matches(.trackerHost("X.ORG"), torrent: tor, trackerHosts: ["tracker.x.org"]), "case-insensitive")
+    try t.expect(!RuleMatcher.matches(.trackerHost("y.org"), torrent: tor, trackerHosts: ["tracker.x.org"]), "another tracker")
 }
 
-await t.test("trackerHost illeszkedik, ha a torrent BÁRMELYIK trackere stimmel") {
+await t.test("trackerHost matches if ANY tracker of the torrent does") {
     let tor = Torrent(id: 1)
-    try t.expect(RuleMatcher.matches(.trackerHost("b.org"), torrent: tor, trackerHosts: ["a.org", "b.org"]), "több tracker")
+    try t.expect(RuleMatcher.matches(.trackerHost("b.org"), torrent: tor, trackerHosts: ["a.org", "b.org"]), "several trackers")
 }
 
-await t.test("label pontos egyezés, nem részszöveg") {
+await t.test("label is an exact match, not a substring") {
     var tor = Torrent(id: 1); tor.labels = ["film"]
-    try t.expect(RuleMatcher.matches(.label("film"), torrent: tor, trackerHosts: []), "pontos")
-    try t.expect(RuleMatcher.matches(.label("FILM"), torrent: tor, trackerHosts: []), "kis/nagybetű-független")
-    try t.expect(!RuleMatcher.matches(.label("fil"), torrent: tor, trackerHosts: []), "részszöveg NEM illeszthet")
+    try t.expect(RuleMatcher.matches(.label("film"), torrent: tor, trackerHosts: []), "exact")
+    try t.expect(RuleMatcher.matches(.label("FILM"), torrent: tor, trackerHosts: []), "case-insensitive")
+    try t.expect(!RuleMatcher.matches(.label("fil"), torrent: tor, trackerHosts: []), "a substring must NOT match")
 }
 
-await t.test("namePattern a torrent nevére illeszt, név nélkül nem illeszkedik") {
+await t.test("namePattern matches the torrent name, and nothing without a name") {
     var tor = Torrent(id: 1); tor.name = "Ubuntu 24.04"
-    try t.expect(RuleMatcher.matches(.namePattern("ubuntu"), torrent: tor, trackerHosts: []), "név")
-    try t.expect(!RuleMatcher.matches(.namePattern("ubuntu"), torrent: Torrent(id: 2), trackerHosts: []), "nincs név")
+    try t.expect(RuleMatcher.matches(.namePattern("ubuntu"), torrent: tor, trackerHosts: []), "name")
+    try t.expect(!RuleMatcher.matches(.namePattern("ubuntu"), torrent: Torrent(id: 2), trackerHosts: []), "no name")
 }
 
-await t.test("RuleActions.isEmpty igaz, ha semmit nem állít be") {
-    try t.expect(RuleActions().isEmpty, "üres akció")
+await t.test("RuleActions.isEmpty is true when nothing is set") {
+    try t.expect(RuleActions().isEmpty, "empty action")
     var a = RuleActions(); a.seedRatio = 2.0
-    try t.expect(!a.isEmpty, "van beállítás")
+    try t.expect(!a.isEmpty, "something is set")
 }
 
-print("\nSzabálymotor — tervezés")
+print("\nRule engine — planning")
 
 func ruleFixture(_ name: String, _ condition: RuleCondition, _ actions: RuleActions,
                  enabled: Bool = true) -> TorrentRule {
     TorrentRule(name: name, enabled: enabled, condition: condition, actions: actions)
 }
 
-await t.test("Az első illeszkedő szabály nyer, a többit nem nézzük") {
+await t.test("The first matching rule wins, the rest are ignored") {
     var tor = Torrent(id: 1); tor.hashString = "h1"; tor.name = "A"; tor.labels = []
-    let r1 = ruleFixture("első", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
-    let r2 = ruleFixture("második", .trackerHost("x.org"), RuleActions(seedRatio: 9.0))
+    let r1 = ruleFixture("first", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
+    let r2 = ruleFixture("second", .trackerHost("x.org"), RuleActions(seedRatio: 9.0))
     let plan = RuleEngine.plan(rules: [r1, r2], torrents: [tor],
                                trackerHosts: [1: ["tracker.x.org"]], alreadyClassified: [])
     try t.expectEqual(plan.count, 1)
-    try t.expectEqual(plan[0].ruleName, "első")
+    try t.expectEqual(plan[0].ruleName, "first")
     try t.expectEqual(plan[0].effect.seedRatio, 2.0)
 }
 
-await t.test("A letiltott szabályt átugorja") {
+await t.test("A disabled rule is skipped") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
-    let off = ruleFixture("ki", .trackerHost("x.org"), RuleActions(seedRatio: 2.0), enabled: false)
-    let on = ruleFixture("be", .trackerHost("x.org"), RuleActions(seedRatio: 3.0))
+    let off = ruleFixture("off", .trackerHost("x.org"), RuleActions(seedRatio: 2.0), enabled: false)
+    let on = ruleFixture("on", .trackerHost("x.org"), RuleActions(seedRatio: 3.0))
     let plan = RuleEngine.plan(rules: [off, on], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     let entry = try t.unwrap(plan.first)
-    try t.expectEqual(entry.ruleName, "be")
+    try t.expectEqual(entry.ruleName, "on")
 }
 
-await t.test("A már besorolt torrentet kihagyja, force esetén nem") {
+await t.test("An already classified torrent is skipped, unless forced") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
     let skipped = RuleEngine.plan(rules: [r], torrents: [tor],
                                   trackerHosts: [1: ["x.org"]], alreadyClassified: ["h1"])
-    try t.expect(skipped.isEmpty, "besorolt -> kihagyva")
+    try t.expect(skipped.isEmpty, "classified -> skipped")
     let forced = RuleEngine.plan(rules: [r], torrents: [tor],
                                  trackerHosts: [1: ["x.org"]], alreadyClassified: ["h1"], force: true)
     try t.expectEqual(forced.count, 1)
 }
 
-await t.test("A már beállított értéket nem küldi ki újra") {
+await t.test("A value that is already set is not sent again") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     tor.seedRatioLimit = 2.0; tor.seedRatioMode = 1
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
-    try t.expect(plan.isEmpty, "nincs változás -> a torrent ki sem kerül a tervbe")
+    try t.expect(plan.isEmpty, "no change -> the torrent is not in the plan")
 }
 
-await t.test("Ugyanaz a limit, de GLOBAL módban, változásnak számít") {
+await t.test("The same limit in GLOBAL mode counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
-    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 0   // a limit ott van, de a daemon nem használja
+    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 0   // the limit is there, but the daemon does not use it
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Ugyanaz a limit, de UNLIMITED módban, változásnak számít") {
+await t.test("The same limit in UNLIMITED mode counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
-    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 2   // unlimited — a daemon szintén nem korlátoz
+    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 2   // unlimited — the daemon does not limit here either
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Ugyanaz az idle limit, de GLOBAL módban, változásnak számít") {
+await t.test("The same idle limit in GLOBAL mode counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     tor.seedIdleLimit = 30; tor.seedIdleMode = 0
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedIdleMinutes: 30))
@@ -953,7 +953,7 @@ await t.test("Ugyanaz az idle limit, de GLOBAL módban, változásnak számít")
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Ugyanaz az idle limit, de UNLIMITED módban, változásnak számít") {
+await t.test("The same idle limit in UNLIMITED mode counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     tor.seedIdleLimit = 30; tor.seedIdleMode = 2
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedIdleMinutes: 30))
@@ -962,7 +962,7 @@ await t.test("Ugyanaz az idle limit, de UNLIMITED módban, változásnak számí
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Ugyanaz a feltöltési korlát, de kikapcsolt Limited mellett, változásnak számít") {
+await t.test("The same upload limit with Limited off counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     tor.uploadLimit = 100; tor.uploadLimited = false
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(uploadLimitKBps: 100))
@@ -971,7 +971,7 @@ await t.test("Ugyanaz a feltöltési korlát, de kikapcsolt Limited mellett, vá
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Ugyanaz a letöltési korlát, de kikapcsolt Limited mellett, változásnak számít") {
+await t.test("The same download limit with Limited off counts as a change") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     tor.downloadLimit = 200; tor.downloadLimited = false
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(downloadLimitKBps: 200))
@@ -980,39 +980,39 @@ await t.test("Ugyanaz a letöltési korlát, de kikapcsolt Limited mellett, vál
     try t.expectEqual(plan.count, 1)
 }
 
-await t.test("Csak a ténylegesen változó mező kerül az effect-be, a már helyes mező nem") {
+await t.test("Only a field that really changes ends up in the effect") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
-    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 1   // a ratio már helyes és mode=1
+    tor.seedRatioLimit = 2.0; tor.seedRatioMode = 1   // the ratio is already right, with mode=1
     let r = ruleFixture("r", .trackerHost("x.org"),
                         RuleActions(seedRatio: 2.0, seedIdleMinutes: 30))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     let entry = try t.unwrap(plan.first)
-    try t.expect(entry.effect.seedRatio == nil, "a seedRatio nem szerepelhet, mert nem változik")
+    try t.expect(entry.effect.seedRatio == nil, "seedRatio must be absent, it does not change")
     try t.expectEqual(entry.changes.count, 1)
     try t.expectEqual(entry.changes[0].field, .seedIdle)
     let args = RuleEngine.arguments(for: entry)
-    try t.expect(args.seedRatioLimit == nil, "a torrent-set sem kaphat seedRatioLimit-et")
+    try t.expect(args.seedRatioLimit == nil, "torrent-set must not get a seedRatioLimit either")
 }
 
-await t.test("needsTorrentSet: stop-only tervnél hamis, korlátnál igaz") {
+await t.test("needsTorrentSet: false for a stop-only plan, true for a limit") {
     var running = Torrent(id: 1); running.hashString = "h1"
     running.status = Torrent.Status.seeding.rawValue
     let stopRule = ruleFixture("r", .trackerHost("x.org"), RuleActions(stop: true))
     let stopPlan = RuleEngine.plan(rules: [stopRule], torrents: [running],
                                    trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     let stopEntry = try t.unwrap(stopPlan.first)
-    try t.expect(!stopEntry.needsTorrentSet, "stop-only tervhez nem kell torrent-set")
+    try t.expect(!stopEntry.needsTorrentSet, "a stop-only plan needs no torrent-set")
 
     var other = Torrent(id: 2); other.hashString = "h2"
     let limitRule = ruleFixture("r", .trackerHost("x.org"), RuleActions(uploadLimitKBps: 100))
     let limitPlan = RuleEngine.plan(rules: [limitRule], torrents: [other],
                                     trackerHosts: [2: ["x.org"]], alreadyClassified: [])
     let limitEntry = try t.unwrap(limitPlan.first)
-    try t.expect(limitEntry.needsTorrentSet, "korlát-változáshoz kell torrent-set")
+    try t.expect(limitEntry.needsTorrentSet, "a limit change needs torrent-set")
 }
 
-await t.test("A seedRatio MINDIG a mode=1 párral megy ki") {
+await t.test("seedRatio is ALWAYS sent together with mode=1") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0, seedIdleMinutes: 30))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
@@ -1024,7 +1024,7 @@ await t.test("A seedRatio MINDIG a mode=1 párral megy ki") {
     try t.expectEqual(args.seedIdleMode, 1)
 }
 
-await t.test("A sebességkorlát a Limited kapcsolóval együtt megy ki") {
+await t.test("A speed limit is sent together with its Limited switch") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     let r = ruleFixture("r", .trackerHost("x.org"),
                         RuleActions(uploadLimitKBps: 100, downloadLimitKBps: 200))
@@ -1037,24 +1037,24 @@ await t.test("A sebességkorlát a Limited kapcsolóval együtt megy ki") {
     try t.expectEqual(args.downloadLimited, true)
 }
 
-await t.test("Az addLabels hozzáad, nem helyettesít, és nem duplikál") {
-    var tor = Torrent(id: 1); tor.hashString = "h1"; tor.labels = ["meglévő"]
-    let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(addLabels: ["új", "meglévő"]))
+await t.test("addLabels adds, without replacing or duplicating") {
+    var tor = Torrent(id: 1); tor.hashString = "h1"; tor.labels = ["existing"]
+    let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(addLabels: ["new", "existing"]))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
     let args = RuleEngine.arguments(for: try t.unwrap(plan.first))
-    try t.expectEqual(args.labels, ["meglévő", "új"])
+    try t.expectEqual(args.labels, ["existing", "new"])
 }
 
-await t.test("Ha minden kért címke megvan, nincs változás") {
+await t.test("No change when every requested label is present") {
     var tor = Torrent(id: 1); tor.hashString = "h1"; tor.labels = ["a", "b"]
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(addLabels: ["a"]))
     let plan = RuleEngine.plan(rules: [r], torrents: [tor],
                                trackerHosts: [1: ["x.org"]], alreadyClassified: [])
-    try t.expect(plan.isEmpty, "nincs új címke -> nincs terv")
+    try t.expect(plan.isEmpty, "no new label -> no plan")
 }
 
-await t.test("A stop csak futó torrenten számít változásnak") {
+await t.test("Stop only counts as a change on a running torrent") {
     var running = Torrent(id: 1); running.hashString = "h1"
     running.status = Torrent.Status.seeding.rawValue
     var stopped = Torrent(id: 2); stopped.hashString = "h2"
@@ -1064,10 +1064,10 @@ await t.test("A stop csak futó torrenten számít változásnak") {
                                trackerHosts: [1: ["x.org"], 2: ["x.org"]], alreadyClassified: [])
     try t.expectEqual(plan.count, 1)
     try t.expectEqual(plan[0].torrentID, 1)
-    try t.expect(plan[0].alsoStop, "a futót le kell állítani")
+    try t.expect(plan[0].alsoStop, "the running one must be stopped")
 }
 
-await t.test("A terv mezőnként megmondja a régi és az új értéket") {
+await t.test("The plan gives the old and new value of each field") {
     var tor = Torrent(id: 1); tor.hashString = "h1"; tor.name = "A"
     tor.seedRatioLimit = 1.0; tor.seedRatioMode = 1
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
@@ -1079,38 +1079,38 @@ await t.test("A terv mezőnként megmondja a régi és az új értéket") {
     try t.expectEqual(change.after, "2.00")
 }
 
-await t.test("Üres szabálylista vagy üres torrentlista -> üres terv") {
+await t.test("Empty rule list or empty torrent list -> empty plan") {
     var tor = Torrent(id: 1); tor.hashString = "h1"
     try t.expect(RuleEngine.plan(rules: [], torrents: [tor], trackerHosts: [:],
-                                 alreadyClassified: []).isEmpty, "nincs szabály")
+                                 alreadyClassified: []).isEmpty, "no rules")
     let r = ruleFixture("r", .trackerHost("x.org"), RuleActions(seedRatio: 2.0))
     try t.expect(RuleEngine.plan(rules: [r], torrents: [], trackerHosts: [:],
-                                 alreadyClassified: []).isEmpty, "nincs torrent")
+                                 alreadyClassified: []).isEmpty, "no torrents")
 }
 
-await t.test("TorrentRule JSON round-trip minden feltétel-típusra") {
+await t.test("TorrentRule JSON round trip for every condition type") {
     let actions = RuleActions(seedRatio: 1.5, seedIdleMinutes: 45, uploadLimitKBps: 50,
                               downloadLimitKBps: 75, addLabels: ["a", "b"], stop: true)
     let conditions: [RuleCondition] = [.trackerHost("x.org"), .label("film"), .namePattern("ubuntu")]
     for condition in conditions {
-        let rule = ruleFixture("kör", condition, actions)
+        let rule = ruleFixture("round trip", condition, actions)
         let data = try JSONEncoder().encode(rule)
         let decoded = try JSONDecoder().decode(TorrentRule.self, from: data)
         try t.expectEqual(decoded, rule)
     }
 }
 
-await t.test("Üres trackerHost/label soha nem illeszkedik") {
+await t.test("An empty trackerHost/label never matches") {
     var tor = Torrent(id: 1); tor.labels = ["film"]
     try t.expect(!RuleMatcher.matches(.trackerHost(""), torrent: tor, trackerHosts: ["tracker.x.org"]),
-                "üres trackerHost -> false")
+                "empty trackerHost -> false")
     try t.expect(!RuleMatcher.matches(.trackerHost("   "), torrent: tor, trackerHosts: ["tracker.x.org"]),
-                "csak whitespace trackerHost -> false")
-    try t.expect(!RuleMatcher.matches(.label(""), torrent: tor, trackerHosts: []), "üres label -> false")
-    try t.expect(!RuleMatcher.matches(.label("   "), torrent: tor, trackerHosts: []), "csak whitespace label -> false")
+                "whitespace-only trackerHost -> false")
+    try t.expect(!RuleMatcher.matches(.label(""), torrent: tor, trackerHosts: []), "empty label -> false")
+    try t.expect(!RuleMatcher.matches(.label("   "), torrent: tor, trackerHosts: []), "whitespace-only label -> false")
 }
 
-print("\nTracker-illesztés a daemon mindkét alakján (a JSON → RuleEngine teljes út)")
+print("\nTracker matching on both daemon shapes (the full JSON → RuleEngine path)")
 
 /// The one line `RuleRunner.plan` uses to turn a decoded torrent into match candidates.
 /// Mirrored rather than imported: the app target is out of reach from the Kit tests, and
@@ -1127,38 +1127,38 @@ let daemonShapes: [(shape: String, json: String)] = [
     ("4.x", #"{"id":1,"hashString":"h1","name":"A","labels":[],"trackers":[{"id":0,"announce":"http://tracker.example.org:6969/announce","sitename":"example","tier":0}]}"#),
 ]
 
-await t.test("A teljes hoszt — amit a UI mutat — mindkét daemon-alakon tervet ad") {
+await t.test("The full host — what the UI shows — gives a plan on both daemon shapes") {
     for (shape, json) in daemonShapes {
         let tor = try JSONDecoder().decode(Torrent.self, from: Data(json.utf8))
-        let rule = ruleFixture("teljes hoszt", .trackerHost("tracker.example.org"),
+        let rule = ruleFixture("full host", .trackerHost("tracker.example.org"),
                                RuleActions(seedRatio: 2.0))
         let plan = RuleEngine.plan(rules: [rule], torrents: [tor],
                                    trackerHosts: [tor.id: ruleRunnerHosts(tor)],
                                    alreadyClassified: [])
-        try t.expect(plan.count == 1, "\(shape): a tracker.example.org szabálynak tervet kell adnia")
-        try t.expectEqual(plan.first?.ruleName, "teljes hoszt")
+        try t.expect(plan.count == 1, "\(shape): the tracker.example.org rule must give a plan")
+        try t.expectEqual(plan.first?.ruleName, "full host")
     }
 }
 
-await t.test("A rövid sitename-alak is mindkét daemon-alakon tervet ad") {
+await t.test("The short sitename form also gives a plan on both daemon shapes") {
     for (shape, json) in daemonShapes {
         let tor = try JSONDecoder().decode(Torrent.self, from: Data(json.utf8))
         let rule = ruleFixture("sitename", .trackerHost("example"), RuleActions(seedRatio: 2.0))
         let plan = RuleEngine.plan(rules: [rule], torrents: [tor],
                                    trackerHosts: [tor.id: ruleRunnerHosts(tor)],
                                    alreadyClassified: [])
-        try t.expect(plan.count == 1, "\(shape): az example szabálynak tervet kell adnia")
+        try t.expect(plan.count == 1, "\(shape): the example rule must give a plan")
     }
 }
 
-await t.test("Idegen tracker egyik daemon-alakon sem illeszkedik") {
+await t.test("An unrelated tracker matches on neither daemon shape") {
     for (shape, json) in daemonShapes {
         let tor = try JSONDecoder().decode(Torrent.self, from: Data(json.utf8))
-        let rule = ruleFixture("idegen", .trackerHost("other.net"), RuleActions(seedRatio: 2.0))
+        let rule = ruleFixture("unrelated", .trackerHost("other.net"), RuleActions(seedRatio: 2.0))
         let plan = RuleEngine.plan(rules: [rule], torrents: [tor],
                                    trackerHosts: [tor.id: ruleRunnerHosts(tor)],
                                    alreadyClassified: [])
-        try t.expect(plan.isEmpty, "\(shape): a permisszívebb jelöltlista nem hozhat téves találatot")
+        try t.expect(plan.isEmpty, "\(shape): the wider candidate list must not cause a false match")
     }
 }
 

@@ -14,14 +14,14 @@ struct StatisticsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(loc("Statisztika")).font(.title2.bold())
+                Text(loc("Statistics")).font(.title2.bold())
                 Spacer()
-                Button(loc("Kész")) { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(loc("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
 
             HStack(spacing: 44) {
-                bigStat(loc("Letöltés"), Format.rateOrZero(model.sessionStats?.downloadSpeed ?? 0), .green)
-                bigStat(loc("Feltöltés"), Format.rateOrZero(model.sessionStats?.uploadSpeed ?? 0), .blue)
+                bigStat(loc("Download"), Format.rateOrZero(model.sessionStats?.downloadSpeed ?? 0), .green)
+                bigStat(loc("Upload"), Format.rateOrZero(model.sessionStats?.uploadSpeed ?? 0), .blue)
             }
 
             SpeedChartView(samples: model.speedHistory)
@@ -30,10 +30,10 @@ struct StatisticsView: View {
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
 
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                statRow(loc("Összes letöltve"), Format.size(model.totalDownloaded))
-                statRow(loc("Összes feltöltve"), Format.size(model.totalUploaded))
-                statRow(loc("Arány"), Format.ratio(globalRatio))
-                statRow(loc("Aktív torrentek"), "\(model.activeTorrentCount) / \(model.torrents.count)")
+                statRow(loc("Total downloaded"), Format.size(model.totalDownloaded))
+                statRow(loc("Total uploaded"), Format.size(model.totalUploaded))
+                statRow(loc("Ratio"), Format.ratio(globalRatio))
+                statRow(loc("Active torrents"), "\(model.activeTorrentCount) / \(model.torrents.count)")
             }
             Spacer()
         }

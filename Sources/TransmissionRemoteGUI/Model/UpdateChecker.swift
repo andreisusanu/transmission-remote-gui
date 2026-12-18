@@ -74,11 +74,11 @@ final class UpdateChecker {
                 if manual { presentAvailable() }
             } else {
                 available = nil
-                if manual { inform(loc("A legfrissebb verziót használod") + " (\(current)).") }
+                if manual { inform(loc("You're up to date") + " (\(current)).") }
             }
         } catch {
             // An automatic check fails silently (offline, rate limit…) and retries tomorrow.
-            if manual { inform(loc("Nem sikerült a frissítések keresése"), detail: error.localizedDescription) }
+            if manual { inform(loc("Couldn't check for updates"), detail: error.localizedDescription) }
         }
     }
 
@@ -87,13 +87,13 @@ final class UpdateChecker {
         guard let release = available, let current = Self.currentVersion else { return }
         let brew = Self.isHomebrewInstall
         let alert = NSAlert()
-        alert.messageText = loc("Elérhető új verzió") + ": \(release.version)"
-        alert.informativeText = loc("Jelenlegi verzió") + ": \(current)"
-            + (brew ? "\n\n" + loc("Frissítés Homebrew-val:") + "\n" + Self.brewCommand : "")
-        alert.addButton(withTitle: loc("Kiadási oldal"))
-        if brew { alert.addButton(withTitle: loc("brew-parancs másolása")) }
-        alert.addButton(withTitle: loc("Kihagyom ezt a verziót"))
-        alert.addButton(withTitle: loc("Később"))
+        alert.messageText = loc("A new version is available") + ": \(release.version)"
+        alert.informativeText = loc("Current version") + ": \(current)"
+            + (brew ? "\n\n" + loc("Update with Homebrew:") + "\n" + Self.brewCommand : "")
+        alert.addButton(withTitle: loc("Release Page"))
+        if brew { alert.addButton(withTitle: loc("Copy brew Command")) }
+        alert.addButton(withTitle: loc("Skip This Version"))
+        alert.addButton(withTitle: loc("Later"))
         NSApp.activate(ignoringOtherApps: true)
 
         let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue

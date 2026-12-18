@@ -6,12 +6,12 @@ public enum Encryption: String, CaseIterable, Sendable {
     case preferred
     case tolerated
 
-    /// Human-readable label (Hungarian).
+    /// Human-readable label (English source string).
     public var title: String {
         switch self {
-        case .required: return "Kötelező"
-        case .preferred: return "Előnyben részesített"
-        case .tolerated: return "Megengedő"
+        case .required: return "Required"
+        case .preferred: return "Preferred"
+        case .tolerated: return "Tolerated"
         }
     }
 }

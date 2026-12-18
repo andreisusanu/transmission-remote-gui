@@ -23,10 +23,10 @@ struct RenameTorrentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc("Torrent átnevezése")).font(.title2.bold())
+            Text(loc("Rename torrent")).font(.title2.bold())
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(loc("Új név")).font(.callout).foregroundStyle(.secondary)
+                Text(loc("New name")).font(.callout).foregroundStyle(.secondary)
                 // Return is already bound to the default action below; a second
                 // `.onSubmit` here would fire the rename twice.
                 TextField("", text: $name)
@@ -34,7 +34,7 @@ struct RenameTorrentView: View {
                     .focused($nameFocused)
             }
 
-            Text(loc("A daemon a letöltési mappában is átnevezi a fájlt/mappát. A név nem tartalmazhat „/” karaktert."))
+            Text(loc("The daemon also renames the file/folder in the download directory. The name cannot contain a “/” character."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -43,9 +43,9 @@ struct RenameTorrentView: View {
 
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }
+                Button(loc("Cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(loc("Átnevezés"), action: submit)
+                Button(loc("Rename"), action: submit)
                     .keyboardShortcut(.defaultAction)
                     .disabled(sanitized == nil)
             }

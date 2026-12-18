@@ -1,8 +1,8 @@
 import Foundation
 
 /// Everything a language needs, kept separate from UI and RPC code.
-/// Statuses have their own table: "Letöltés" means "Download" in settings,
-/// but "Downloading" in the torrent list.
+/// Statuses have their own table: the same English word can need a different translation
+/// as a torrent status than as a UI label.
 public struct LanguagePack: Sendable {
     public let title: String
     public let localeIdentifier: String

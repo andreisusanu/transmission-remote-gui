@@ -19,21 +19,21 @@ struct RulePreviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc("Mit változtatna")).font(.title2.bold())
+            Text(loc("What would change")).font(.title2.bold())
 
             if plan.isEmpty {
                 Text(couldNotDetermine
-                     ? loc("Nem sikerült ellenőrizni a változásokat.")
-                     : loc("Egyetlen torrenten sem változna semmi."))
+                     ? loc("Could not check for changes.")
+                     : loc("Nothing would change on any torrent."))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Table(plan) {
-                    // Fixed name columns leave the rest to "Változás": with three equal
+                    // Fixed name columns leave the rest to "Change": with three equal
                     // columns a status change ("Downloading → Stopped") was cut off.
                     TableColumn(loc("Torrent"), value: \.torrentName)
                         .width(170)
-                    TableColumn(loc("Szabály"), value: \.ruleName)
+                    TableColumn(loc("Rule"), value: \.ruleName)
                         .width(130)
                     // One line per field change rather than a single delimiter-joined
                     // string: `RuleEngine.plan` always appends `.stop` last, and a
@@ -41,7 +41,7 @@ struct RulePreviewView: View {
                     // change that must never look absent. The stop line is also made
                     // visually distinct (icon + bold) so it can't be missed even among
                     // several other changes.
-                    TableColumn(loc("Változás")) { change in
+                    TableColumn(loc("Change")) { change in
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach(Array(change.changes.enumerated()), id: \.offset) { _, fieldChange in
                                 Self.row(for: fieldChange)
@@ -56,8 +56,8 @@ struct RulePreviewView: View {
 
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(loc("Alkalmazás")) { onApply(); dismiss() }
+                Button(loc("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(loc("Apply (rules)")) { onApply(); dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(plan.isEmpty)
             }
@@ -79,10 +79,10 @@ struct RulePreviewView: View {
 
     static func describe(_ change: FieldChange) -> String {
         // `.stop` is the one row whose before/after are prose, not data: they come from
-        // `Torrent.statusText` and `Torrent.Status.stopped.text`, Hungarian strings built
+        // `Torrent.statusText` and `Torrent.Status.stopped.text`, English strings built
         // in TransmissionKit — which by design contains no `loc()` calls at all. Run just
         // those through `locStatus`, exactly as the table's status column does, or an
-        // English user reads "Status: Seedelés → Leállítva" in the dry run, the one
+        // non-English user reads a bare "Seeding → Stopped" in the dry run, the one
         // surface the design makes their safeguard. The other five fields are numbers and
         // label lists and must NOT go through `locStatus`.
         if change.field == .stop {
@@ -93,12 +93,12 @@ struct RulePreviewView: View {
 
     static func label(_ field: RuleField) -> String {
         switch field {
-        case .seedRatio: return loc("Seed arány")
-        case .seedIdle: return loc("Üresjárati limit (perc)")
-        case .uploadLimit: return loc("Feltöltési korlát")
-        case .downloadLimit: return loc("Letöltési korlát")
-        case .labels: return loc("Címkék")
-        case .stop: return loc("Állapot")
+        case .seedRatio: return loc("Seed ratio")
+        case .seedIdle: return loc("Idle limit (minutes)")
+        case .uploadLimit: return loc("Upload limit (rule)")
+        case .downloadLimit: return loc("Download limit (rule)")
+        case .labels: return loc("Labels")
+        case .stop: return loc("Status")
         }
     }
 }

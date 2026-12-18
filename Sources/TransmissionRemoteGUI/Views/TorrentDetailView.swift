@@ -13,27 +13,27 @@ struct TorrentDetailView: View {
                 let torrent = model.detailTorrent.flatMap { $0.id == selected.id ? $0 : nil } ?? selected
                 TabView(selection: $model.detailTab) {
                     GeneralTab(torrent: torrent)
-                        .tabItem { Label(loc("Általános"), systemImage: "info.circle") }
+                        .tabItem { Label(loc("General"), systemImage: "info.circle") }
                         .tag(DetailTab.general)
                     FilesTab(torrent: torrent)
-                        .tabItem { Label(loc("Fájlok"), systemImage: "doc.on.doc") }
+                        .tabItem { Label(loc("Files"), systemImage: "doc.on.doc") }
                         .tag(DetailTab.files)
                     PeersTab(peers: torrent.peers ?? [])
-                        .tabItem { Label(loc("Peerek"), systemImage: "person.2") }
+                        .tabItem { Label(loc("Peers"), systemImage: "person.2") }
                         .tag(DetailTab.peers)
                     VStack(spacing: 0) {
                         // Reset the editor for each target without replacing the tab itself.
                         TrackersTab(torrent: torrent, serverID: model.selectedServerID)
                             .id("\(model.selectedServerID?.uuidString ?? "")-\(torrent.id)")
                     }
-                    .tabItem { Label(loc("Trackerek"), systemImage: "antenna.radiowaves.left.and.right") }
+                    .tabItem { Label(loc("Trackers"), systemImage: "antenna.radiowaves.left.and.right") }
                     .tag(DetailTab.trackers)
                 }
                 .padding(8)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "sidebar.right").font(.system(size: 32)).foregroundStyle(.secondary)
-                    Text(model.selection.count > 1 ? loc("Több torrent kijelölve") : loc("Nincs kijelölt torrent"))
+                    Text(model.selection.count > 1 ? loc("Multiple torrents selected") : loc("No torrent selected"))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("detail.placeholder")
                 }
@@ -54,24 +54,24 @@ private struct GeneralTab: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                row("Név", torrent.displayName)
-                row("Méret", Format.size(torrent.totalSize ?? 0))
-                row("Kész", Format.percent(torrent.progress))
-                row("Letöltve", Format.size(torrent.downloadedEver ?? 0))
-                row("Feltöltve", Format.size(torrent.uploadedEver ?? 0))
-                row("Arány", Format.ratio(torrent.ratio))
-                row("Letöltési ráta", Format.rateOrZero(torrent.downloadRate))
-                row("Feltöltési ráta", Format.rateOrZero(torrent.uploadRate))
+                row("Name", torrent.displayName)
+                row("Size", Format.size(torrent.totalSize ?? 0))
+                row("Done", Format.percent(torrent.progress))
+                row("Downloaded", Format.size(torrent.downloadedEver ?? 0))
+                row("Uploaded", Format.size(torrent.uploadedEver ?? 0))
+                row("Ratio", Format.ratio(torrent.ratio))
+                row("Download rate", Format.rateOrZero(torrent.downloadRate))
+                row("Upload rate", Format.rateOrZero(torrent.uploadRate))
                 row("ETA", Format.eta(torrent.eta ?? -1))
-                row("Peerek", "\(torrent.connectedPeers) · ↑\(torrent.sendingPeers) ↓\(torrent.receivingPeers)")
-                if let dir = torrent.downloadDir { row("Mappa", dir) }
+                row("Peers", "\(torrent.connectedPeers) · ↑\(torrent.sendingPeers) ↓\(torrent.receivingPeers)")
+                if let dir = torrent.downloadDir { row("Folder", dir) }
                 if let date = torrent.addedDateValue {
-                    row("Hozzáadva", date.formatted(date: .abbreviated, time: .shortened))
+                    row("Added", date.formatted(date: .abbreviated, time: .shortened))
                 }
                 if let hash = torrent.hashString { row("Hash", hash) }
-                if let comment = torrent.comment, !comment.isEmpty { row("Megjegyzés", comment) }
+                if let comment = torrent.comment, !comment.isEmpty { row("Comment", comment) }
                 if torrent.hasError, let err = torrent.errorString {
-                    row("Hiba", err, color: .red)
+                    row("Error", err, color: .red)
                 }
                 SpeedLimitEditor(torrent: torrent)
                 LabelsEditor(torrent: torrent)
@@ -104,10 +104,10 @@ private struct SpeedLimitEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().padding(.vertical, 4)
-            Text(loc("Sebességkorlát (erre a torrentre)")).font(.callout.bold())
-            limitRow(loc("Letöltés"), isOn: $downOn, value: $down)
-            limitRow(loc("Feltöltés"), isOn: $upOn, value: $up)
-            Button(loc("Alkalmaz")) {
+            Text(loc("Speed limit (this torrent)")).font(.callout.bold())
+            limitRow(loc("Download"), isOn: $downOn, value: $down)
+            limitRow(loc("Upload"), isOn: $upOn, value: $up)
+            Button(loc("Apply")) {
                 Task {
                     await model.setSpeedLimit(downEnabled: downOn, down: down, upEnabled: upOn, up: up,
                                               ids: .ids([.id(torrent.id)]))
@@ -156,14 +156,14 @@ private struct LabelsEditor: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().padding(.vertical, 4)
             HStack {
-                Text(loc("Címkék")).font(.callout.bold())
+                Text(loc("Labels")).font(.callout.bold())
                 Spacer()
                 let currentLabels = torrent.labels ?? []
                 Menu {
                     Button {
                         replaceLabels([])
                     } label: {
-                        Label(loc("Nincs címke"), systemImage: currentLabels.isEmpty ? "checkmark" : "tag")
+                        Label(loc("No label"), systemImage: currentLabels.isEmpty ? "checkmark" : "tag")
                     }
                     if !model.labelGroups.isEmpty { Divider() }
                     ForEach(model.labelGroups, id: \.value) { entry in
@@ -175,7 +175,7 @@ private struct LabelsEditor: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(currentLabels.isEmpty ? loc("Nincs címke") : currentLabels.joined(separator: ", "))
+                        Text(currentLabels.isEmpty ? loc("No label") : currentLabels.joined(separator: ", "))
                             .lineLimit(1).truncationMode(.middle)
                         Image(systemName: "chevron.down").font(.caption)
                     }
@@ -198,14 +198,14 @@ private struct LabelsEditor: View {
                 }
             }
             HStack {
-                TextField(loc("Új címke"), text: $newLabel).onSubmit { add() }
+                TextField(loc("New label"), text: $newLabel).onSubmit { add() }
                     .accessibilityIdentifier("detail.label.new")
-                Button(loc("Hozzáad")) { add() }
+                Button(loc("Add (button)")) { add() }
                     .disabled(TorrentLabels.problem(with: newLabel) != nil)
                     .accessibilityIdentifier("detail.label.add")
             }
             if TorrentLabels.problem(with: newLabel) == .containsComma {
-                Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
+                Text(loc("Label cannot contain a comma.")).font(.caption).foregroundStyle(.red)
                     .accessibilityIdentifier("detail.label.error")
             }
         }
@@ -293,11 +293,11 @@ private struct FilesTab: View {
         }
         .overlay {
             if isLoading {
-                ProgressView(loc("Fájlok betöltése…"))
+                ProgressView(loc("Loading files…"))
                     .controlSize(.small)
                     .accessibilityIdentifier("files.loading")
             } else if files.isEmpty {
-                Text(loc("Nincs fájlinformáció")).foregroundStyle(.secondary)
+                Text(loc("No file information")).foregroundStyle(.secondary)
                     .accessibilityIdentifier("files.empty")
             }
         }
@@ -308,17 +308,17 @@ private struct FilesTab: View {
     @ViewBuilder
     private func filesMenu(_ targets: [FileTreeNode], canShowInFinder: Bool) -> some View {
         let indices = Array(Set(targets.flatMap(\.fileIndices))).sorted()
-        Button(loc("Letöltés bekapcsolása")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: true)) }
-        Button(loc("Kihagyás (nem tölti le)")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: false)) }
+        Button(loc("Download (action)")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: true)) }
+        Button(loc("Skip (don't download)")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: false)) }
         Divider()
-        Menu(loc("Prioritás")) {
-            Button(loc("Magas")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .high)) }
-            Button(loc("Normál")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .normal)) }
-            Button(loc("Alacsony")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .low)) }
+        Menu(loc("Priority")) {
+            Button(loc("High")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .high)) }
+            Button(loc("Normal")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .normal)) }
+            Button(loc("Low")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .low)) }
         }
         if canShowInFinder, targets.count == 1, let node = targets.first {
             Divider()
-            Button(loc("Megjelenítés a Finderben")) { showInFinder(node) }
+            Button(loc("Show in Finder")) { showInFinder(node) }
         }
     }
 
@@ -364,10 +364,10 @@ private enum FilesColumns {
 private struct FilesHeader: View {
     var body: some View {
         HStack(spacing: 6) {
-            Text(loc("Név")).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
-            Text(loc("Méret")).frame(width: FilesColumns.size, alignment: .trailing)
-            Text(loc("Kész")).frame(width: FilesColumns.done, alignment: .trailing)
-            Text(loc("Prioritás")).frame(width: FilesColumns.priority)
+            Text(loc("Name")).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
+            Text(loc("Size")).frame(width: FilesColumns.size, alignment: .trailing)
+            Text(loc("Done")).frame(width: FilesColumns.done, alignment: .trailing)
+            Text(loc("Priority")).frame(width: FilesColumns.priority)
         }
         .font(.caption).foregroundStyle(.secondary)
         .padding(.horizontal, 12).padding(.vertical, 4)
@@ -394,7 +394,7 @@ private struct FileTreeRow: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(isExpanded ? loc("Összecsukás") : loc("Kibontás"))
+                .accessibilityLabel(isExpanded ? loc("Collapse") : loc("Expand"))
                 .accessibilityIdentifier("files.disclosure." + node.id)
             } else {
                 Color.clear.frame(width: 14, height: 1)
@@ -429,11 +429,11 @@ private struct FileTreeRow: View {
                     set: { if case .uniform(let value) = $0 { setPriority(value) } }
                 )) {
                     if priority == .mixed {
-                        Text(loc("Vegyes")).tag(FileTreeNode.PriorityState.mixed)
+                        Text(loc("Mixed")).tag(FileTreeNode.PriorityState.mixed)
                     }
-                    Text(loc("Alacsony")).tag(FileTreeNode.PriorityState.uniform(.low))
-                    Text(loc("Normál")).tag(FileTreeNode.PriorityState.uniform(.normal))
-                    Text(loc("Magas")).tag(FileTreeNode.PriorityState.uniform(.high))
+                    Text(loc("Low")).tag(FileTreeNode.PriorityState.uniform(.low))
+                    Text(loc("Normal")).tag(FileTreeNode.PriorityState.uniform(.normal))
+                    Text(loc("High")).tag(FileTreeNode.PriorityState.uniform(.high))
                 }
                 .labelsHidden()
                 .controlSize(.small)
@@ -502,25 +502,25 @@ private struct PeersTab: View {
     var body: some View {
         Group {
             if peers.isEmpty {
-                Text(loc("Nincsenek kapcsolódott peerek")).foregroundStyle(.secondary)
+                Text(loc("No connected peers")).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Table(rows, sortOrder: sortOrder) {
-                        TableColumn(loc("Ország"), value: \.countrySort) { row in
+                        TableColumn(loc("Country"), value: \.countrySort) { row in
                             Text(row.country.flatMap(CountryFlag.emoji) ?? "")
                                 .help(row.countryName)
                                 .accessibilityLabel(row.countryName)
                         }.width(min: 44, ideal: 64, max: 90)
-                        TableColumn(loc("Cím"), value: \.address) { Text($0.peer.address).font(.caption.monospaced()) }
-                        TableColumn(loc("Kliens"), value: \.client) { Text($0.peer.clientName ?? "—").lineLimit(1) }
-                        TableColumn(loc("Kész"), value: \.progress) { Text(Format.percent($0.progress)) }.width(50)
+                        TableColumn(loc("Address"), value: \.address) { Text($0.peer.address).font(.caption.monospaced()) }
+                        TableColumn(loc("Client"), value: \.client) { Text($0.peer.clientName ?? "—").lineLimit(1) }
+                        TableColumn(loc("Done"), value: \.progress) { Text(Format.percent($0.progress)) }.width(50)
                         TableColumn("↓", value: \.down) { Text(Format.rate($0.down)) }.width(80)
                         TableColumn("↑", value: \.up) { Text(Format.rate($0.up)) }.width(80)
                     }
                     if geo.table != nil {
                         // Required by the CC BY 4.0 licence of the country data.
-                        Link(loc("Országadatok: DB-IP"), destination: URL(string: "https://db-ip.com")!)
+                        Link(loc("Country data: DB-IP"), destination: URL(string: "https://db-ip.com")!)
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                 }

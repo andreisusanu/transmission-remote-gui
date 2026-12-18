@@ -12,7 +12,7 @@ struct TextCellLayoutTests {
             checks += 1
         }
 
-        let samples = ["A long torrent name with spaces — episode 01.mkv", "做种中", "Seeding", "Feltöltés",
+        let samples = ["A long torrent name with spaces — episode 01.mkv", "做种中", "Seeding", "Téléchargement",
                        "10.54 GB", "0 (103)", "2026/10/24 15:00", "—"]
         let cell = TorrentTextCell(frame: NSRect(x: 0, y: 0, width: 180, height: 22))
         let field = cell.label

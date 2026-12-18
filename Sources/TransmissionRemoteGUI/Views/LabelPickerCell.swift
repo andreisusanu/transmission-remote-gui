@@ -63,11 +63,11 @@ final class LabelPickerCell: NSTableCellView {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let clear = NSMenuItem(title: loc("Nincs címke"), action: #selector(clearLabels), keyEquivalent: "")
+        let clear = NSMenuItem(title: loc("No label"), action: #selector(clearLabels), keyEquivalent: "")
         clear.target = self
         menu.addItem(clear)
         menu.addItem(.separator())
-        let create = NSMenuItem(title: loc("Új címke…"), action: #selector(createLabel), keyEquivalent: "")
+        let create = NSMenuItem(title: loc("New label…"), action: #selector(createLabel), keyEquivalent: "")
         create.target = self
         menu.addItem(create)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
@@ -84,18 +84,18 @@ final class LabelPickerCell: NSTableCellView {
 
     @objc private func createLabel() {
         let alert = NSAlert()
-        alert.messageText = loc("Új címke")
+        alert.messageText = loc("New label")
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
         input.setAccessibilityIdentifier("list.label.new")
         alert.accessoryView = input
-        alert.addButton(withTitle: loc("Hozzáad"))
-        alert.addButton(withTitle: loc("Mégse"))
+        alert.addButton(withTitle: loc("Add (button)"))
+        alert.addButton(withTitle: loc("Cancel"))
         while true {
             alert.window.initialFirstResponder = input
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             switch TorrentLabels.problem(with: input.stringValue) {
             case .empty: return
-            case .containsComma: alert.informativeText = loc("A címke nem tartalmazhat vesszőt.")
+            case .containsComma: alert.informativeText = loc("Label cannot contain a comma.")
             case nil:
                 let label = TorrentLabels.normalized(input.stringValue)
                 apply { TorrentLabels.adding(label, to: $0) }

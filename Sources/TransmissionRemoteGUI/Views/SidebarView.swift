@@ -46,21 +46,21 @@ struct SidebarView: View {
                     .listRowBackground(model.filter == filter ? Color.accentColor.opacity(0.18) : Color.clear)
                 }
             } header: {
-                Text(loc("Szűrők"))
+                Text(loc("Filters"))
             }
 
             // Value filters — each section only appears when it can actually narrow the list.
             // They combine with the status filter above and with each other.
             if !model.labelGroups.isEmpty || model.labelFilter != nil {
-                groupSection("Címkék", expanded: $labelsExpanded, allTitle: "Összes címke", idPrefix: "label", icon: "tag", entries: model.labelGroups, selection: $model.labelFilter)
+                groupSection("Labels", expanded: $labelsExpanded, allTitle: "All Labels", idPrefix: "label", icon: "tag", entries: model.labelGroups, selection: $model.labelFilter)
             }
             if !model.trackerGroups.isEmpty || model.trackerFilter != nil {
-                groupSection("Trackerek", expanded: $trackersExpanded, allTitle: "Összes tracker", idPrefix: "tracker", icon: "antenna.radiowaves.left.and.right",
+                groupSection("Trackers", expanded: $trackersExpanded, allTitle: "All Trackers", idPrefix: "tracker", icon: "antenna.radiowaves.left.and.right",
                              entries: model.trackerGroups, selection: $model.trackerFilter)
             }
             if model.folderGroups.count > 1 || model.folderFilter != nil {
                 let titles = SidebarGroups.folderTitles(model.folderGroups.map(\.value))
-                groupSection("Mappák", expanded: $foldersExpanded, allTitle: "Összes mappa", idPrefix: "folder", icon: "folder", entries: model.folderGroups,
+                groupSection("Folders", expanded: $foldersExpanded, allTitle: "All Folders", idPrefix: "folder", icon: "folder", entries: model.folderGroups,
                              selection: $model.folderFilter, title: { titles[$0] ?? $0 }, help: { $0 })
             }
         }
@@ -122,7 +122,7 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 3) {
             if let release = UpdateChecker.shared.available {
                 Button { UpdateChecker.shared.presentAvailable() } label: {
-                    Label(loc("Új verzió") + ": \(release.version)", systemImage: "arrow.down.app")
+                    Label(loc("New version") + ": \(release.version)", systemImage: "arrow.down.app")
                 }
                 .buttonStyle(.link)
                 .accessibilityIdentifier("sidebar.update")
@@ -140,7 +140,7 @@ struct SidebarView: View {
                         Text(loc(connectionKey)).foregroundStyle(.secondary)
                     }
                 } else {
-                    Text(loc("Nincs szerver — ⌘, a beállításokhoz")).foregroundStyle(.secondary)
+                    Text(loc("No server — ⌘, opens Settings")).foregroundStyle(.secondary)
                     Spacer()
                 }
             }
@@ -159,7 +159,7 @@ struct SidebarView: View {
                     Text("Transmission " + version.prefix { $0 != "(" }.trimmingCharacters(in: .whitespaces))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .help(loc("A szerveren futó Transmission daemon verziója"))
+                        .help(loc("Version of the Transmission daemon running on the server"))
                 }
 
                 // Compact speed graph (down/up over time).
@@ -169,7 +169,7 @@ struct SidebarView: View {
                 }
             }
             if let free = model.freeSpace, free > 0 {
-                Label("\(loc("Szabad hely")): \(Format.size(free))", systemImage: "internaldrive")
+                Label("\(loc("Free space")): \(Format.size(free))", systemImage: "internaldrive")
                     .foregroundStyle(.secondary)
             }
         }
@@ -178,13 +178,13 @@ struct SidebarView: View {
         .padding(.bottom, 6)
     }
 
-    /// Short connection-state key (Hungarian); the body passes it through `loc()`.
+    /// Short connection-state key (English source string); the body passes it through `loc()`.
     private var connectionKey: String {
         switch model.connection {
         case .connected: return ""
-        case .connecting: return "Csatlakozás…"
-        case .disconnected: return "Nincs kapcsolat"
-        case .failed: return "Hiba"
+        case .connecting: return "Connecting…"
+        case .disconnected: return "Not connected"
+        case .failed: return "Error"
         }
     }
 }

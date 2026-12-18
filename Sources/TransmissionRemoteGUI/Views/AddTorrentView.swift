@@ -36,17 +36,17 @@ struct AddTorrentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc("Torrent hozzáadása")).font(.title2.bold())
+            Text(loc("Add torrent")).font(.title2.bold())
 
             VStack(alignment: .leading, spacing: 6) {
                 if let torrentFile {
                     Text(torrentFile.lastPathComponent)
                         .lineLimit(2)
                         .accessibilityIdentifier("add.file")
-                    Button(loc("Magnet link vagy URL")) { self.torrentFile = nil }
+                    Button(loc("Magnet link or URL")) { self.torrentFile = nil }
                 } else {
-                    Text(loc("Magnet link vagy URL")).font(.callout).foregroundStyle(.secondary)
-                    TextField("magnet:?xt=… vagy https://…", text: $magnet, axis: .vertical)
+                    Text(loc("Magnet link or URL")).font(.callout).foregroundStyle(.secondary)
+                    TextField(loc("magnet:?xt=… or https://…"), text: $magnet, axis: .vertical)
                         .lineLimit(2...4)
                         .textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("add.magnet")
@@ -61,16 +61,16 @@ struct AddTorrentView: View {
                 Button {
                     fileImporter = true
                 } label: {
-                    Label(loc(".torrent fájl választása"), systemImage: "doc.badge.plus")
+                    Label(loc("Choose .torrent file"), systemImage: "doc.badge.plus")
                 }
                 Spacer()
-                Toggle(loc("Leállítva add hozzá"), isOn: $paused)
+                Toggle(loc("Add paused"), isOn: $paused)
             }
 
             Spacer()
 
             if let labelFailure {
-                Text(loc("A torrent hozzáadva, de a címkéket nem sikerült beállítani:") + " " + labelFailure)
+                Text(loc("The torrent was added, but its labels could not be set:") + " " + labelFailure)
                     .font(.callout).foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("add.labels.error")
@@ -79,13 +79,13 @@ struct AddTorrentView: View {
             HStack {
                 Spacer()
                 if labelFailure != nil {
-                    Button(loc("Kész")) { dismiss() }
+                    Button(loc("Done")) { dismiss() }
                         .keyboardShortcut(.defaultAction)
                         .accessibilityIdentifier("add.done")
                 } else {
-                    Button(loc("Mégse")) { dismiss() }
+                    Button(loc("Cancel")) { dismiss() }
                         .keyboardShortcut(.cancelAction)
-                    Button(loc("Hozzáadás")) {
+                    Button(loc("Add")) {
                         submit()
                     }
                     .keyboardShortcut(.defaultAction)
@@ -114,12 +114,12 @@ struct AddTorrentView: View {
 
     private var labelsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(loc("Címkék")).font(.callout).foregroundStyle(.secondary)
+            Text(loc("Labels")).font(.callout).foregroundStyle(.secondary)
             Menu {
                 Button {
                     selectedLabels.removeAll()
                 } label: {
-                    Label(loc("Nincs címke"), systemImage: selectedLabels.isEmpty ? "checkmark" : "tag")
+                    Label(loc("No label"), systemImage: selectedLabels.isEmpty ? "checkmark" : "tag")
                 }
                 if !labelChoices.isEmpty {
                     Divider()
@@ -133,7 +133,7 @@ struct AddTorrentView: View {
                 }
             } label: {
                 HStack {
-                    Text(selectedLabels.isEmpty ? loc("Nincs címke") : selectedLabels.joined(separator: ", "))
+                    Text(selectedLabels.isEmpty ? loc("No label") : selectedLabels.joined(separator: ", "))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Image(systemName: "chevron.down").font(.caption)
@@ -143,16 +143,16 @@ struct AddTorrentView: View {
             }
             .accessibilityIdentifier("add.labels")
             HStack(spacing: 6) {
-                TextField(loc("Új címke"), text: $newLabel)
+                TextField(loc("New label"), text: $newLabel)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("add.label.new")
                     .onSubmit(createLabel)
-                Button(loc("Létrehozás"), action: createLabel)
+                Button(loc("Create"), action: createLabel)
                     .disabled(TorrentLabels.problem(with: newLabel) != nil)
                     .accessibilityIdentifier("add.label.create")
             }
             if TorrentLabels.problem(with: newLabel) == .containsComma {
-                Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
+                Text(loc("Label cannot contain a comma.")).font(.caption).foregroundStyle(.red)
                     .accessibilityIdentifier("add.label.error")
             }
         }
@@ -174,19 +174,19 @@ struct AddTorrentView: View {
 
     private var downloadDirSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(loc("Célmappa a szerveren (abszolút útvonal)")).font(.callout).foregroundStyle(.secondary)
+            Text(loc("Target folder on the server (absolute path)")).font(.callout).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 TextField(model.defaultDownloadDir ?? "/mnt/data/…", text: $downloadDir)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("add.downloadDir")
-                    .accessibilityLabel(loc("Célmappa a szerveren (abszolút útvonal)"))
+                    .accessibilityLabel(loc("Target folder on the server (absolute path)"))
                 DownloadDirControls(path: $downloadDir, idPrefix: "add")
             }
             let mapped = DownloadDirectories.mappedDestinations(model.selectedServer?.pathMappings ?? [])
             if !mapped.isEmpty {
-                Picker(loc("Mentés ide:"), selection: $downloadDir) {
+                Picker(loc("Save to:"), selection: $downloadDir) {
                     if !mapped.contains(downloadDir) {
-                        Text(downloadDir.isEmpty ? loc("Alapértelmezett mappa") : downloadDir).tag(downloadDir)
+                        Text(downloadDir.isEmpty ? loc("Default folder") : downloadDir).tag(downloadDir)
                     }
                     ForEach(mapped, id: \.self) { dir in
                         Text(dir).tag(dir)
@@ -196,10 +196,10 @@ struct AddTorrentView: View {
                 .accessibilityIdentifier("add.downloadDir.mappings")
             }
             if downloadDirIsValid {
-                Text(loc("Csak ennél a torrentnél — a szerver alapértelmezett mappája nem változik."))
+                Text(loc("For this torrent only — the server's default folder is not changed."))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                Text(loc("Abszolút útvonalat adj meg, vagy hagyd üresen az alapértelmezett mappához."))
+                Text(loc("Enter an absolute path, or leave it empty for the default folder."))
                     .font(.caption).foregroundStyle(.red)
                     .accessibilityIdentifier("add.downloadDir.error")
             }
