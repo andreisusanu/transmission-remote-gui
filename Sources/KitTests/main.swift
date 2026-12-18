@@ -1233,6 +1233,31 @@ if let path = ProcessInfo.processInfo.environment["GEOIP_TABLE"] {
     }
 }
 
+await t.test("Torrent details: window fields decode, availability and running time derive") {
+    MockURLProtocol.reset()
+    MockURLProtocol.handler = { _, _ in
+        (200, [:], Data(#"""
+        {"result":"success","arguments":{"torrents":[{"id":1,"hashString":"abc","status":4,
+        "sizeWhenDone":1000,"leftUntilDone":600,"desiredAvailable":100,"pieceCount":10,"pieceSize":100,
+        "isPrivate":true,"magnetLink":"magnet:?xt=urn:btih:abc","dateCreated":0,"startDate":1000}]}}
+        """#.utf8))
+    }
+    var torrent = try t.unwrap(try await makeClient().torrentGet(fields: TorrentFields.detailsWindow,
+                                                                 ids: .ids([.hash("abc")])).first)
+    try t.expectEqual(torrent.haveBytes, 400)
+    try t.expectEqual(torrent.availability, 0.5)
+    try t.expectEqual(torrent.pieceCount, 10)
+    try t.expectEqual(torrent.isPrivate, true)
+    try t.expectEqual(torrent.magnetLink, "magnet:?xt=urn:btih:abc")
+    try t.expect(torrent.createdDateValue == nil, "0 means unknown")
+    let now = Date(timeIntervalSince1970: 1060)
+    try t.expectEqual(torrent.runningSeconds(now: now), 60)
+    torrent.status = 0
+    try t.expect(torrent.runningSeconds(now: now) == nil, "a stopped torrent is not running")
+    torrent.sizeWhenDone = 0
+    try t.expect(torrent.availability == nil, "no size, no availability")
+}
+
 await testPathMappings(t)
 await testDownloadDirectories(t)
 await testTorrentProperties(t)

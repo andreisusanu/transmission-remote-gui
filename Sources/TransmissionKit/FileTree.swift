@@ -39,6 +39,39 @@ public struct FileTreeNode: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Order of the Files tab's rows, applied inside every folder.
+public struct FileTreeSort: Hashable, Sendable {
+    public enum Key: String, Sendable { case name, size }
+    public var key: Key
+    public var ascending: Bool
+
+    public init(key: Key = .name, ascending: Bool = true) {
+        self.key = key
+        self.ascending = ascending
+    }
+
+    /// Clicking a column header: the current column flips its direction; a newly chosen one
+    /// starts with A–Z for names and the largest first for sizes.
+    public func choosing(_ key: Key) -> FileTreeSort {
+        key == self.key ? FileTreeSort(key: key, ascending: !ascending) : FileTreeSort(key: key, ascending: key == .name)
+    }
+
+    /// `nodes` are siblings in the tree's own order (folders first, by name). By name, folders
+    /// stay on top; by size, folders compete with files and equal sizes keep the name order.
+    func apply(_ nodes: [FileTreeNode]) -> [FileTreeNode] {
+        switch key {
+        case .name:
+            if ascending { return nodes }
+            return nodes.filter(\.isDirectory).reversed() + nodes.filter { !$0.isDirectory }.reversed()
+        case .size:
+            return nodes.enumerated().sorted { a, b in
+                if a.element.length == b.element.length { return a.offset < b.offset }
+                return ascending ? a.element.length < b.element.length : a.element.length > b.element.length
+            }.map(\.element)
+        }
+    }
+}
+
 public enum FileTree {
     /// Builds the tree from the flat, index-aligned `files` / `fileStats` arrays.
     /// Works for single-file torrents and for files stored directly in the root.
@@ -65,10 +98,11 @@ public enum FileTree {
     }
 
     /// The rows to show, in display order: a directory's children only when it is expanded.
-    public static func visibleRows(_ roots: [FileTreeNode], expanded: Set<String>) -> [FileTreeNode] {
+    public static func visibleRows(_ roots: [FileTreeNode], expanded: Set<String>,
+                                   sort: FileTreeSort = FileTreeSort()) -> [FileTreeNode] {
         var rows: [FileTreeNode] = []
         func walk(_ nodes: [FileTreeNode]) {
-            for node in nodes {
+            for node in sort.apply(nodes) {
                 rows.append(node)
                 if node.isDirectory, expanded.contains(node.id) { walk(node.children) }
             }

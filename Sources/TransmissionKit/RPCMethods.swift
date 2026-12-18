@@ -21,6 +21,11 @@ public enum TorrentFields {
         "downloadLimit", "downloadLimited", "uploadLimit", "uploadLimited",
     ]
 
+    /// The torrent details window: the detail fields plus facts only its Info tab shows.
+    public static let detailsWindow: [String] = detail + [
+        "pieceCount", "pieceSize", "isPrivate", "magnetLink", "dateCreated", "startDate", "desiredAvailable",
+    ]
+
     /// Tracker data for the sidebar's tracker filter and the Tracker / Seeds / Leechers
     /// columns. Kept OUT of `list` on purpose: the 5-second poll must not carry every
     /// torrent's announce URLs and tracker stats — the model fetches this only for new

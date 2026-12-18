@@ -31,9 +31,10 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - Start / stop / remove (optionally along with data), **verify**, and **reannounce** — from the toolbar or the row's **right-click context menu**
 - **Right-click context menu** on torrent rows, which also offers **move** (`torrent-set-location`, with an optional "move the files" switch), **rename** (`torrent-rename-path`), and copy name / hash. A click inside a multi-selection acts on the whole selection, like Finder.
 - **Batch-edit properties** of the selected torrents (right-click → *Properties…*): download / upload limit, honour global speed limits, bandwidth priority, peer limit and labels. Fields where the torrents differ show as *Mixed*; nothing changes unless you edit it. Labels can be **added / removed** (every other label stays) or **replaced** as a whole list (labels need Transmission 3.00+)
+- **Double-click a torrent** to open its details in a separate window — **Info** (progress, availability, ratio, running time, pieces, location, hash, privacy, origin, magnet link, labels…), **Peers** and **Files**. It updates live, values can be selected and copied, several torrents can be open side by side; Tab / ⇧Tab cycles the tabs and Esc closes the window
 - **Details panel** (toggled with ⌘I) with tabs: **General / Files / Peers / Trackers**
   - Steps aside while no torrent is selected, so the list gets the full width, and comes back on the next selection with the same tab and your dragged width; ⌘I with nothing selected still opens it
-  - Peers with **country flags** (bundled, offline country data — see [Peers](#peers)); every Peers / Trackers column is **sortable**, addresses in numeric order
+  - Peers with **country flags and names** (bundled, offline country data — see [Peers](#peers)); every Peers / Trackers column is **sortable**, addresses in numeric order
   - Add or remove a tracker for a single torrent using the + / − buttons below the Trackers table; removal asks for confirmation. Existing URLs and tracker tiers are preserved, with support for Transmission 3.00 and 4.x.
   - **Files as a folder tree**: expand/collapse folders with aggregated size and progress; a folder's checkbox (mixed when partly selected) and priority apply to every file inside in one call; **Show in Finder** for a single file or folder when a path mapping applies
   - **Per-torrent speed limit**; **labels/categories** editing: a checkmark menu of known labels, plus add / remove — existing labels keep their order, and a label with a comma is refused (Transmission does not allow it)
@@ -47,7 +48,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Multiple servers**, managed in Settings; passwords stored in the **Keychain**; **auto-connect** to the last used server on launch
 - **Show in Finder** via per-server remote-to-local [path mappings](docs/path-mappings.md) for mounted shares (the menu item appears once a server has a mapping)
 - **Window and menus**: the Details panel sits **right or bottom** (the arrow next to the Details toolbar button, or *View → Details Position*); sidebar sections collapse and stay collapsed; *Server → Connect / Disconnect* (⌘K / ⇧⌘K) stops polling without quitting; *Window → Main Window* (⌘1) reopens a closed window; the Move dialog has the same favorite / recent folders as the Add dialog, and with path mappings both can **pick a folder on the mounted share** and translate it to the server path; Show in Finder with several torrents opens each containing folder
-- **Files tab** in compact columns (name, size, done, priority); select several files or folders and right-click to download / skip them or set their priority in one go. **Menu bar item** is one click target (icon and speeds) and can be hidden in Settings → General (the Dock icon then stays). **Port test** next to the peer port (Settings → Peers). Settings tabs follow a disconnect / reconnect right away
+- **Files tab** in compact columns (name, size, done, priority), **sorted by name or size** with a click on the header; select several files or folders and right-click to download / skip them or set their priority in one go. **Menu bar item** is one click target (icon and speeds) and can be hidden in Settings → General (the Dock icon then stays). **Port test** next to the peer port (Settings → Peers). Settings tabs follow a disconnect / reconnect right away
 - Full **session settings** (speed, peers, network, queues, download, seeding) — written immediately via `session-set`
 - **Turtle mode** (alternative speed limits) with one click, plus a **bandwidth scheduler** (turbo on/off by time of day and day of week)
 - **Notification** when a torrent finishes downloading
@@ -72,7 +73,7 @@ To monitor a folder on the server while the Mac app is closed, configure Transmi
 
 <p><img src="docs/peers.png" width="408" alt="Peers tab: a country flag for every peer, numeric address order, sortable client / done / speed columns"></p>
 
-The country of a peer is looked up **inside the app**, in a table built from [IP Geolocation by DB-IP](https://db-ip.com) (*IP to Country Lite*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and refreshed with every release. No peer address is sent anywhere. Private and unknown addresses get no flag; hover a flag for the country name.
+The country of a peer is looked up **inside the app**, in a table built from [IP Geolocation by DB-IP](https://db-ip.com) (*IP to Country Lite*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and refreshed with every release. No peer address is sent anywhere. Private and unknown addresses show no country.
 
 ## Privacy
 
@@ -152,6 +153,7 @@ python3 Scripts/uitest/test_columns.py         # header menu: show/hide columns,
 python3 Scripts/uitest/test_queue.py           # queue moves, multi-selection, filtered/sorted lists (tr3 + tr4)
 python3 Scripts/uitest/test_trackers.py        # tracker add/remove, tiers and sidebar cache (tr3 + tr4)
 python3 Scripts/uitest/test_detail_tabs.py     # detail tab selection while switching torrents and loading metadata
+python3 Scripts/uitest/test_details_window.py  # double-click opens the details window: Info / Peers / Files
 python3 Scripts/uitest/test_filters.py         # sidebar tracker / folder filters, "All" rows
 python3 Scripts/uitest/test_peers.py           # Peers tab: flags, sorting (made-up peers via a local proxy)
 python3 Scripts/uitest/test_path_mappings.py   # Show in Finder via path mappings (local mock server)

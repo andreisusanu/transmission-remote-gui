@@ -123,6 +123,20 @@ func testFileTree(_ t: TestHarness) async {
         try t.expectEqual(FileTree.visibleRows(before, expanded: FileTree.directoryIDs(before)).map(\.id),
                           FileTree.visibleRows(after, expanded: FileTree.directoryIDs(after)).map(\.id))
     }
+    await t.test("Files sort by size or name inside every folder") {
+        let roots = FileTree.build(files: [file("small", 1), file("dir/a", 10), file("dir/b", 30),
+                                           file("big", 99), file("dir/c", 10)], stats: nil)
+        func ids(_ sort: FileTreeSort) -> [String] {
+            FileTree.visibleRows(roots, expanded: ["dir/"], sort: sort).map(\.id)
+        }
+        let byName = FileTreeSort()
+        try t.expectEqual(ids(byName), ["dir/", "dir/a", "dir/b", "dir/c", "big", "small"])
+        try t.expectEqual(ids(byName.choosing(.name)), ["dir/", "dir/c", "dir/b", "dir/a", "small", "big"])
+        let bySize = byName.choosing(.size)   // largest first, equal sizes by name
+        try t.expectEqual(ids(bySize), ["big", "dir/", "dir/b", "dir/a", "dir/c", "small"])
+        try t.expectEqual(ids(bySize.choosing(.size)), ["small", "dir/", "dir/a", "dir/c", "dir/b", "big"])
+        try t.expectEqual(bySize.choosing(.name), byName)
+    }
     await t.test("One torrent-set call for all descendant files") {
         let roots = FileTree.build(files: files, stats: stats)
         let season = try t.unwrap(find("Show/S01/", in: roots))

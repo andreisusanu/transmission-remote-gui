@@ -22,6 +22,9 @@ struct TorrentTableView: NSViewRepresentable {
     /// propagated back to SwiftUI in the meantime.
     var onCommand: (TorrentRowCommand, [Torrent], UUID?) -> Void = { _, _, _ in }
 
+    /// Double-click (on a row, not on the header or the empty area).
+    var onOpen: (Torrent) -> Void = { _ in }
+
     private static let baseRowHeight: CGFloat = 22
     private static let baseFontSize: CGFloat = 12
 
@@ -443,7 +446,8 @@ struct TorrentTableView: NSViewRepresentable {
         }
 
         @objc func doubleClicked() {
-            // Double-click updates the detail view via the selection; there is no separate action.
+            guard let row = tableView?.clickedRow, data.indices.contains(row) else { return }
+            parent.onOpen(data[row])
         }
     }
 }

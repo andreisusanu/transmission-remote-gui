@@ -30,13 +30,17 @@ def cell(row, col):
     except RuntimeError:
         return ""   # an empty cell (no flag) has no text
 
+def country(row):
+    """The country name; the cell shows "<flag> <name>"."""
+    return cell(row, 1).lstrip("".join(chr(c) for c in range(0x1F1E6, 0x1F200)) + " ")
+
 def table():
     """[(address, country name)] in the order shown. Rows can be rebuilt mid-read by the
     1-second refresh — retry instead of failing on that race."""
     for attempt in range(5):
         try:
             n = int(ui.ax(f"count rows of {PEERS}"))
-            return [(cell(i, 2), cell(i, 1)) for i in range(1, n + 1)]
+            return [(cell(i, 2), country(i)) for i in range(1, n + 1)]
         except RuntimeError:
             if attempt == 4:
                 raise

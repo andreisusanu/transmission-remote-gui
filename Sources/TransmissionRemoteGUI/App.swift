@@ -11,6 +11,7 @@ struct TransmissionRemoteGUIApp: App {
 
     /// Identifier of the main window — used to reopen it from the menu bar (`openWindow`).
     static let mainWindowID = "main"
+    static let detailsWindowID = "torrent-details"
 
     @AppStorage(InspectorPosition.storageKey) private var inspectorPosition = InspectorPosition.right
 
@@ -70,6 +71,17 @@ struct TransmissionRemoteGUIApp: App {
             }
         }
 
+        // Double-click on a torrent: one window per torrent (opening it again brings it forward).
+        WindowGroup(id: Self.detailsWindowID, for: TorrentDetailsTarget.self) { $target in
+            if let target {
+                TorrentDetailsWindow(target: target)
+                    .environment(model)
+                    .frame(minWidth: 520, minHeight: 360)
+            }
+        }
+        .defaultSize(width: 680, height: 640)
+        .handlesExternalEvents(matching: [])
+
         Settings {
             SettingsView()
                 .environment(model)
@@ -79,7 +91,7 @@ struct TransmissionRemoteGUIApp: App {
         // Menu bar (tray) icon: shows down/up speed in the bar; the popover shows a live
         // speed graph + stats (Stats-app style) and window/quit controls.
         MenuBarExtra(isInserted: Binding(get: { model.showMenuBarItem }, set: { model.showMenuBarItem = $0 })) {
-            MenuBarContent(model: model)
+            MenuBarContent(model: model, delegate: appDelegate)
         } label: {
             MenuBarLabel(model: model, delegate: appDelegate)
         }
@@ -132,7 +144,7 @@ private struct MenuBarLabel: View {
 /// Popover content of the menu bar icon: live speed graph + stats, and controls.
 private struct MenuBarContent: View {
     @Bindable var model: AppModel
-    @Environment(\.openWindow) private var openWindow
+    let delegate: AppDelegate
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -154,7 +166,7 @@ private struct MenuBarContent: View {
             }
 
             Divider()
-            Button { showWindow() } label: { Label(loc("Ablak előtérbe"), systemImage: "macwindow") }
+            Button { delegate.showMainWindow() } label: { Label(loc("Ablak előtérbe"), systemImage: "macwindow") }
                 .buttonStyle(.plain)
             Toggle(loc("Dock-ikon megjelenítése"), isOn: $model.showDockIcon)
                 .toggleStyle(.checkbox)
@@ -170,17 +182,6 @@ private struct MenuBarContent: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
             Text(label).font(.caption2).foregroundStyle(.secondary)
-        }
-    }
-
-    /// Brings the main window to the front; if no live window remains (e.g. it was closed
-    /// while the app lived only in the menu bar), reopens the `WindowGroup`.
-    private func showWindow() {
-        NSApp.activate(ignoringOtherApps: true)
-        if let win = NSApp.windows.first(where: { $0.canBecomeMain }) {
-            win.makeKeyAndOrderFront(nil)
-        } else {
-            openWindow(id: TransmissionRemoteGUIApp.mainWindowID)
         }
     }
 }

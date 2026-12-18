@@ -74,6 +74,18 @@ public struct Torrent: Codable, Identifiable, Hashable, Sendable {
     public var priorities: [Int]?
     public var wanted: [Int]?
 
+    // Only fetched for the torrent details window
+    public var pieceCount: Int?
+    public var pieceSize: Int?
+    public var isPrivate: Bool?
+    public var magnetLink: String?
+    /// When the torrent file was made (unix time, 0 = unknown).
+    public var dateCreated: Int?
+    /// When the torrent was last started (unix time, 0 = never).
+    public var startDate: Int?
+    /// Bytes still wanted that the connected peers can provide.
+    public var desiredAvailable: Int?
+
     public init(id: Int) {
         self.id = id
     }
@@ -149,6 +161,27 @@ public extension Torrent {
     var activityDateValue: Date? {
         guard let activityDate, activityDate > 0 else { return nil }
         return Date(timeIntervalSince1970: TimeInterval(activityDate))
+    }
+
+    var createdDateValue: Date? {
+        guard let dateCreated, dateCreated > 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(dateCreated))
+    }
+
+    /// How long the torrent has been running; nil while stopped or when the start is unknown.
+    func runningSeconds(now: Date = Date()) -> Int? {
+        guard !isPaused, let startDate, startDate > 0 else { return nil }
+        return max(0, Int(now.timeIntervalSince1970) - startDate)
+    }
+
+    /// Bytes already on disk, out of `sizeWhenDone`.
+    var haveBytes: Int { max(0, (sizeWhenDone ?? 0) - (leftUntilDone ?? 0)) }
+
+    /// Share (0…1) of the wanted data that exists here or at the connected peers;
+    /// nil when the size or the peers' share is not known.
+    var availability: Double? {
+        guard let sizeWhenDone, sizeWhenDone > 0, let leftUntilDone, let desiredAvailable else { return nil }
+        return min(1, max(0, Double(sizeWhenDone - leftUntilDone + desiredAvailable) / Double(sizeWhenDone)))
     }
 
     // MARK: - Sort keys (for Table columns)

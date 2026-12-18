@@ -241,7 +241,7 @@ private struct LabelsEditor: View {
 
 /// Hierarchical file list. The tree is rebuilt from every detail refresh, but node ids are
 /// relative paths, so rows keep their identity and the expanded folders stay open.
-private struct FilesTab: View {
+struct FilesTab: View {
     @Environment(AppModel.self) private var model
     let torrent: Torrent
     /// Expanded folder ids per torrent; a torrent without an entry uses the default.
@@ -252,6 +252,12 @@ private struct FilesTab: View {
 
     /// Keep the last visible tree until the newly selected torrent has file metadata.
     @State private var lastLoadedTorrent: Torrent?
+
+    // The chosen order survives switching torrents / tabs and restarts, like in the Peers tab.
+    @AppStorage("fileSortColumn") private var sortKey = FileTreeSort.Key.name
+    @AppStorage("fileSortAscending") private var sortAscending = true
+
+    init(torrent: Torrent) { self.torrent = torrent }
 
     private var isLoading: Bool { torrent.files == nil }
     private var displayedTorrent: Torrent {
@@ -265,10 +271,15 @@ private struct FilesTab: View {
         let expanded = expandedByTorrent[torrentKey] ?? FileTree.defaultExpanded(roots)
         let canShowInFinder = TorrentRowMenu.isVisible(.showInFinder,
             hasPathMappings: !(model.selectedServer?.pathMappings ?? []).isEmpty)
-        let rows = FileTree.visibleRows(roots, expanded: expanded)
+        let sort = FileTreeSort(key: sortKey, ascending: sortAscending)
+        let rows = FileTree.visibleRows(roots, expanded: expanded, sort: sort)
         // Keep the native list (and its background) alive while the next detail fetch is pending.
         VStack(spacing: 0) {
-            FilesHeader()
+            FilesHeader(sort: sort) { key in
+                let next = sort.choosing(key)
+                sortKey = next.key
+                sortAscending = next.ascending
+            }
             List(rows, selection: $selectedFiles) { node in
                 FileTreeRow(node: node,
                             isExpanded: expanded.contains(node.id),
@@ -282,6 +293,11 @@ private struct FilesTab: View {
                 if !targets.isEmpty && !isLoading {
                     filesMenu(targets, canShowInFinder: canShowInFinder)
                 }
+            }
+            // Rows are selected as a whole (for the bulk actions), so ⌘C copies their names.
+            .onCopyCommand {
+                let names = rows.filter { selectedFiles.contains($0.id) }.map(\.name)
+                return names.isEmpty ? [] : [NSItemProvider(object: names.joined(separator: "\n") as NSString)]
             }
             .accessibilityIdentifier("files.list")
         }
@@ -315,6 +331,11 @@ private struct FilesTab: View {
             Button(loc("Magas")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .high)) }
             Button(loc("Normál")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .normal)) }
             Button(loc("Alacsony")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .low)) }
+        }
+        Divider()
+        Button(loc("Név másolása")) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(targets.map(\.name).joined(separator: "\n"), forType: .string)
         }
         if canShowInFinder, targets.count == 1, let node = targets.first {
             Divider()
@@ -362,16 +383,34 @@ private enum FilesColumns {
 }
 
 private struct FilesHeader: View {
+    let sort: FileTreeSort
+    let choose: (FileTreeSort.Key) -> Void
+
     var body: some View {
         HStack(spacing: 6) {
-            Text(loc("Név")).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
-            Text(loc("Méret")).frame(width: FilesColumns.size, alignment: .trailing)
-            Text(loc("Kész")).frame(width: FilesColumns.done, alignment: .trailing)
-            Text(loc("Prioritás")).frame(width: FilesColumns.priority)
+            sortButton(loc("Név"), .name).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
+            sortButton(loc("Méret"), .size).frame(width: FilesColumns.size, alignment: .trailing)
+            Text(loc("Kész")).frame(width: FilesColumns.done, alignment: .trailing).accessibilityHidden(true)
+            Text(loc("Prioritás")).frame(width: FilesColumns.priority).accessibilityHidden(true)
         }
         .font(.caption).foregroundStyle(.secondary)
         .padding(.horizontal, 12).padding(.vertical, 4)
-        .accessibilityHidden(true)
+    }
+
+    private func sortButton(_ title: String, _ key: FileTreeSort.Key) -> some View {
+        let selected = sort.key == key
+        return Button { choose(key) } label: {
+            HStack(spacing: 3) {
+                Text(title).fontWeight(selected ? .semibold : .regular)
+                if selected {
+                    Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").imageScale(.small)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("files.sort." + key.rawValue)
     }
 }
 
@@ -451,12 +490,14 @@ private struct FileTreeRow: View {
 
 // MARK: - Peers
 
-private struct PeersTab: View {
+struct PeersTab: View {
     let peers: [Peer]
     private let geo = GeoIPStore.shared
     // The chosen column survives switching torrents / tabs and restarts.
     @AppStorage("peerSortColumn") private var sortColumn = "address"
     @AppStorage("peerSortAscending") private var sortAscending = true
+
+    init(peers: [Peer]) { self.peers = peers }
 
     /// One table row: the peer plus its looked-up country.
     struct Row: Identifiable {
@@ -508,15 +549,18 @@ private struct PeersTab: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Table(rows, sortOrder: sortOrder) {
                         TableColumn(loc("Ország"), value: \.countrySort) { row in
-                            Text(row.country.flatMap(CountryFlag.emoji) ?? "")
+                            let flag = row.country.flatMap(CountryFlag.emoji)
+                            Text([flag, row.countryName].compactMap { $0 }.joined(separator: " "))
+                                .lineLimit(1)
+                                .textSelection(.enabled)
                                 .help(row.countryName)
                                 .accessibilityLabel(row.countryName)
-                        }.width(min: 44, ideal: 64, max: 90)
-                        TableColumn(loc("Cím"), value: \.address) { Text($0.peer.address).font(.caption.monospaced()) }
-                        TableColumn(loc("Kliens"), value: \.client) { Text($0.peer.clientName ?? "—").lineLimit(1) }
-                        TableColumn(loc("Kész"), value: \.progress) { Text(Format.percent($0.progress)) }.width(50)
-                        TableColumn("↓", value: \.down) { Text(Format.rate($0.down)) }.width(80)
-                        TableColumn("↑", value: \.up) { Text(Format.rate($0.up)) }.width(80)
+                        }.width(min: 44, ideal: 130)
+                        TableColumn(loc("Cím"), value: \.address) { Text($0.peer.address).textSelection(.enabled) }
+                        TableColumn(loc("Kliens"), value: \.client) { Text($0.peer.clientName ?? "—").lineLimit(1).textSelection(.enabled) }
+                        TableColumn(loc("Kész"), value: \.progress) { Text(Format.percent($0.progress)).textSelection(.enabled) }.width(50)
+                        TableColumn(loc("Le"), value: \.down) { Text(Format.rate($0.down)).textSelection(.enabled) }.width(80)
+                        TableColumn(loc("Fel"), value: \.up) { Text(Format.rate($0.up)).textSelection(.enabled) }.width(80)
                     }
                     if geo.table != nil {
                         // Required by the CC BY 4.0 licence of the country data.

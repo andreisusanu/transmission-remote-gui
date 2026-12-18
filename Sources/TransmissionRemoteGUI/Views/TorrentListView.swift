@@ -4,6 +4,7 @@ import TransmissionKit
 
 struct TorrentListView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
     @State private var moveRequest: MoveRequest?
     @State private var renameRequest: RenameRequest?
@@ -38,7 +39,8 @@ struct TorrentListView: View {
                         labelsSupported: model.labelsSupported,
                         labelChoices: model.labelGroups.map(\.value),
                         onEditLabels: { id, edit in Task { await model.editLabels(torrentID: id, edit) } },
-                        onCommand: handle
+                        onCommand: handle,
+                        onOpen: openDetails
                     )
                 }
             }
@@ -132,6 +134,11 @@ struct TorrentListView: View {
         case .removeWithData:
             removeRequest = RemoveRequest(torrents: targets, deleteData: true)
         }
+    }
+
+    private func openDetails(_ torrent: Torrent) {
+        guard let serverID = model.selectedServerID, let hash = torrent.hashString else { return }
+        openWindow(value: TorrentDetailsTarget(serverID: serverID, hash: hash))
     }
 
     private func copyToPasteboard(_ text: String) {

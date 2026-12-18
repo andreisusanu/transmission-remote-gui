@@ -8,6 +8,13 @@ enum DetailTab {
     case general, files, peers, trackers
 }
 
+/// What a torrent details window shows. The hash (not the id) identifies the torrent, because
+/// the daemon hands out new ids when it restarts; macOS may restore the window later than that.
+struct TorrentDetailsTarget: Codable, Hashable {
+    let serverID: UUID
+    let hash: String
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -52,6 +59,9 @@ final class AppModel {
     private static let trackerRefreshInterval: TimeInterval = 300
     /// The selected torrent with extended fields (files/peers/trackers) — for the detail view.
     private(set) var detailTorrent: Torrent?
+    /// Extended fields of the torrents shown in open details windows, by hash.
+    private(set) var windowDetails: [String: Torrent] = [:]
+    private var openDetailsWindows: Set<TorrentDetailsTarget> = []
     private(set) var sessionInfo: SessionInfo?
     private(set) var sessionStats: SessionStats?
     /// Free disk space (bytes) on the download directory — on the daemon's machine.
@@ -330,6 +340,7 @@ final class AppModel {
         sessionStats = nil
         freeSpace = nil
         detailTorrent = nil
+        windowDetails = [:]
         rulesSkipUntil = nil      // a different (or repaired) server deserves a fresh attempt
         client = RPCClient(config: server, session: server.makeSession())
         startPolling(interval: server.refreshInterval)
@@ -341,6 +352,7 @@ final class AppModel {
         client = nil
         connection = .disconnected
         torrents = []
+        windowDetails = [:]
         sessionInfo = nil
         sessionStats = nil
         freeSpace = nil
@@ -411,6 +423,7 @@ final class AppModel {
             self.connection = .connected
             self.presentNextIncoming()
             await self.refreshDetail()
+            await self.refreshWindowDetails()
             await self.loadFreeSpace()
         } catch is CancellationError {
             // The poll was stopped (server switch / disconnect) — not a connection error.
@@ -591,6 +604,30 @@ final class AppModel {
         if let detail = try? await client.torrentGet(fields: TorrentFields.detail, ids: .ids([.id(id)])).first,
            isCurrent(client), trackerRevision == revision, singleSelectedTorrent?.id == id {
             detailTorrent = detail
+        }
+    }
+
+    /// A details window appeared: fetch its torrent now, then with every `refresh()`.
+    func openDetailsWindow(_ target: TorrentDetailsTarget) async {
+        openDetailsWindows.insert(target)
+        await refreshWindowDetails()
+    }
+
+    func closeDetailsWindow(_ target: TorrentDetailsTarget) {
+        openDetailsWindows.remove(target)
+        windowDetails[target.hash] = nil
+    }
+
+    /// Fetches the extended fields for every open details window of the current server at once.
+    private func refreshWindowDetails() async {
+        guard let client else { return }
+        let hashes = openDetailsWindows.filter { $0.serverID == selectedServerID }.map(\.hash)
+        guard !hashes.isEmpty,
+              let rows = try? await client.torrentGet(fields: TorrentFields.detailsWindow,
+                                                      ids: .ids(hashes.map { .hash($0) })),
+              isCurrent(client) else { return }
+        for hash in hashes where openDetailsWindows.contains(where: { $0.hash == hash }) {
+            windowDetails[hash] = rows.first { $0.hashString == hash }   // nil = removed meanwhile
         }
     }
 
